@@ -158,6 +158,9 @@ export function createCoreRouter(options: { storage?: CaseStorage; identity?: ()
       'pdimtr': 'principal@pdimtr.ac.in',
       'apex': 'principal@apex.ac.in',
       'batu': 'principal@batu.ac.in',
+      'batu-shifting': 'principal@batu.ac.in',
+      'vvit': 'principal@vvit.ac.in',
+      'boundary-x360': 'principal@vvit.ac.in',
       'scrutiny': 'scrutiny.reviewer@aicte.gov.in',
       'evc': 'evc.chair@aicte.gov.in',
       'ro': 'ro.western@aicte.gov.in',
@@ -205,6 +208,9 @@ export function createCoreRouter(options: { storage?: CaseStorage; identity?: ()
       'inst-south': 'principal@coep.ac.in',
       'inst-north': 'principal@giits.ac.in',
       'inst-west': 'principal@pdimtr.ac.in',
+      'inst-apex': 'principal@apex.ac.in',
+      'inst-batu': 'principal@batu.ac.in',
+      'inst-vvit': 'principal@vvit.ac.in',
 
       // Custom institution aliases
       'custom': 'principal@custom.ac.in',

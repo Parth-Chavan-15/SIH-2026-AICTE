@@ -21,6 +21,8 @@ import { seedComplianceDB, syncComplianceFromMongo } from '../modules/compliance
 import { syncDecisionDocumentsFromMongo } from '../modules/decisionDocuments/decisionDocumentsService';
 import { syncEVCTasksFromMongo } from '../modules/evc/evcService';
 import { syncAppealsAndHearingsFromMongo } from '../modules/appealsAndHearings/appealsAndHearingsService';
+import { resetScrutinySnapshotsToBaseline, syncScrutinySnapshotsFromMongo } from '../modules/scrutiny/scrutinyService';
+import { resetAllocationToBaseline, syncAllocationFromMongo } from '../modules/allocation/allocationService';
 import { simulatedProfiles } from '../modules/nsws/nswsService';
 import type { CaseStorage } from '../core/storage';
 import type { Actor } from '../../shared/contracts';
@@ -70,8 +72,10 @@ export async function executeSafeDemoReset(
     }
   }
 
-  // 2. Reset Compliance Store
+  // 2. Reset Compliance, Scrutiny & Allocation Stores
   seedComplianceDB(CANONICAL_OBLIGATIONS);
+  resetScrutinySnapshotsToBaseline();
+  resetAllocationToBaseline();
 
   // 3. Reset NSWS Simulated Profiles to Pristine Baseline
   simulatedProfiles.clear();
@@ -193,11 +197,38 @@ export async function executeSafeDemoReset(
       console.warn('[DEMO RESET] appeals_hearings cleanup notice:', e.message);
     }
 
+    // F2. Clean Companion Runtime Collections back to baseline
+    try {
+      await db.collection('scrutiny_snapshots').deleteMany({
+        id: { $nin: ['SNAP-SYN-NONACC-02-R1', '2-SOC1770029225'] }
+      });
+      await db.collection('allocation_assignments').deleteMany({});
+      await db.collection('allocation_history').deleteMany({
+        id: { $nin: ['ALLOC-HIST-01', 'ALLOC-HIST-02'] }
+      });
+      await db.collection('nsws_profiles').deleteMany({
+        investorId: { $ne: 'NSWS-INV-DEMO-01' }
+      });
+      await db.collection('compliance_obligations').deleteMany({
+        applicationId: { $nin: CANONICAL_CASE_IDS }
+      });
+      await db.collection('compliance_documents').deleteMany({
+        applicationId: { $nin: CANONICAL_CASE_IDS }
+      });
+      await db.collection('compliance_timers').deleteMany({});
+      await db.collection('compliance_alerts').deleteMany({});
+      await db.collection('compliance_meta').deleteMany({});
+    } catch (e: any) {
+      console.warn('[DEMO RESET] companion runtime cleanup notice:', e.message);
+    }
+
     // G. Resync all in-memory companion caches from MongoDB
     await syncComplianceFromMongo().catch(() => {});
     await syncDecisionDocumentsFromMongo().catch(() => {});
     await syncEVCTasksFromMongo().catch(() => {});
     await syncAppealsAndHearingsFromMongo().catch(() => {});
+    await syncScrutinySnapshotsFromMongo().catch(() => {});
+    await syncAllocationFromMongo().catch(() => {});
 
     // H. Write Tamper-Evident Reset Event to Audit Log
     try {

@@ -386,12 +386,18 @@ export const CouncilSACAppealsView: React.FC = () => {
               <div className="flex justify-end pt-3 border-t border-slate-100 gap-2">
                 <button
                   onClick={() => {
+                    const orderNo = speakingOrderDossier.orderNumber || speakingOrderDossier.appealId || speakingOrderDossier.id || 'SAC-ORDER-2026';
+                    const appRef = speakingOrderDossier.applicationNumber || speakingOrderDossier.caseId || 'APP-2026';
+                    const instName = speakingOrderDossier.institutionName || speakingOrderDossier.caseId || 'Technical Institution';
+                    const decisionText = speakingOrderDossier.decision || speakingOrderDossier.disposition?.decision || speakingOrderDossier.status || 'RELIEF_GRANTED';
+                    const remarksText = speakingOrderDossier.speakingOrder || speakingOrderDossier.disposition?.remarks || speakingOrderDossier.appealGrounds || 'Recorded in AICTE Standing Appellate Committee (SAC) docket.';
+
                     const content = `AICTE STANDING APPELLATE COMMITTEE (SAC) SEALED ORDER\n` +
-                      `Order Reference: ${selectedOrder.orderNumber || 'SAC-ORDER-2026'}\n` +
-                      `Application: ${selectedOrder.applicationNumber || selectedOrder.caseId}\n` +
-                      `Institution: ${selectedOrder.institutionName}\n` +
-                      `Appellate Decision: ${selectedOrder.decision}\n` +
-                      `Speaking Order Findings: ${selectedOrder.speakingOrder}\n` +
+                      `Order Reference: ${orderNo}\n` +
+                      `Application: ${appRef}\n` +
+                      `Institution: ${instName}\n` +
+                      `Appellate Decision: ${decisionText}\n` +
+                      `Speaking Order Findings: ${remarksText}\n` +
                       `Digital Seal: SHA-256 Digitally Signed by Member Secretary\n` +
                       `Timestamp: ${new Date().toISOString()}`;
 
@@ -399,7 +405,7 @@ export const CouncilSACAppealsView: React.FC = () => {
                     const url = URL.createObjectURL(blob);
                     const link = document.createElement('a');
                     link.setAttribute('href', url);
-                    link.setAttribute('download', `SAC_Sealed_Order_${selectedOrder.orderNumber || '2026'}.txt`);
+                    link.setAttribute('download', `SAC_Sealed_Order_${String(orderNo).replace(/[^A-Za-z0-9_-]/g, '_')}.txt`);
                     document.body.appendChild(link);
                     link.click();
                     document.body.removeChild(link);
@@ -408,7 +414,7 @@ export const CouncilSACAppealsView: React.FC = () => {
                     addToast({
                       type: 'success',
                       title: 'Sealed Order Exported',
-                      message: `Speaking Order for ${selectedOrder.institutionName} downloaded successfully.`,
+                      message: `Speaking Order for ${instName} downloaded successfully.`,
                     });
                   }}
                   className="px-4 py-2 rounded-lg bg-blue-700 hover:bg-blue-800 text-white font-semibold text-xs flex items-center gap-1.5 shadow-xs"

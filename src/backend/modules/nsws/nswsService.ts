@@ -11,6 +11,7 @@
  * Fictional test accounts only. Never collect real PANs or token secrets.
  */
 
+import mongoose from 'mongoose';
 import { evaluateDynamicRoute, DynamicRouteResult } from '../../policy/dynamicRouteEngine';
 import type { Application } from '../../../shared/contracts';
 
@@ -80,6 +81,41 @@ export const simulatedProfiles: Map<string, NSWSSimulatedProfile> = new Map([
   ]
 ]);
 
+export async function persistNSWSProfileToMongo(profile: NSWSSimulatedProfile): Promise<void> {
+  try {
+    if (mongoose.connection.readyState === 1 && mongoose.connection.db) {
+      await mongoose.connection.db.collection('nsws_profiles').updateOne(
+        { investorId: profile.investorId },
+        { $set: profile },
+        { upsert: true }
+      );
+    }
+  } catch {
+    // Non-blocking fallback
+  }
+}
+
+export async function syncNSWSProfilesFromMongo(): Promise<number> {
+  try {
+    if (mongoose.connection.readyState === 1 && mongoose.connection.db) {
+      const profiles = await mongoose.connection.db.collection('nsws_profiles').find({}).toArray();
+      let count = 0;
+      for (const raw of profiles) {
+        const p = { ...(raw as any) };
+        delete p._id;
+        if (p?.investorId) {
+          simulatedProfiles.set(p.investorId, p as NSWSSimulatedProfile);
+          count++;
+        }
+      }
+      return count;
+    }
+  } catch {
+    // Non-blocking
+  }
+  return 0;
+}
+
 export function onboardInvestor(data: {
   entityName: string;
   entityType: NSWSSimulatedProfile['entityType'];
@@ -113,6 +149,7 @@ export function onboardInvestor(data: {
       existing.pan = data.pan.toUpperCase();
       existing.panVerified = true;
     }
+    void persistNSWSProfileToMongo(existing);
     return existing;
   }
 
@@ -129,6 +166,7 @@ export function onboardInvestor(data: {
     onboardedAt: new Date().toISOString()
   };
   simulatedProfiles.set(investorId, profile);
+  void persistNSWSProfileToMongo(profile);
   return profile;
 }
 
@@ -145,6 +183,7 @@ export function verifyPan(investorId: string, panNumber: string): { success: boo
   profile.pan = panNumber.toUpperCase();
   profile.panVerified = true;
   simulatedProfiles.set(investorId, profile);
+  void persistNSWSProfileToMongo(profile);
 
   return {
     success: true,
@@ -166,6 +205,7 @@ export function verifyDSC(investorId: string): { success: boolean; dscDetails: a
     verifiedAt: new Date().toISOString()
   };
   simulatedProfiles.set(investorId, profile);
+  void persistNSWSProfileToMongo(profile);
 
   return {
     success: true,

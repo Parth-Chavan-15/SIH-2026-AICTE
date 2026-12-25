@@ -31,10 +31,10 @@ export function getActiveInstitutionScope(actor?: Actor | null): ActiveInstituti
   if (selectedSavedId === 'apex' || email === 'principal@apex.ac.in' || actorId === 'usr-inst-apex') {
     return { key: 'apex', idOrCode: 'INST-APEX', name: 'Apex Institute of Technology', label: 'Apex Institute of Technology' };
   }
-  if (selectedSavedId === 'batu' || email === 'principal@batu.ac.in' || actorId === 'usr-inst-batu') {
+  if (selectedSavedId === 'batu' || selectedSavedId === 'batu-shifting' || email === 'principal@batu.ac.in' || actorId === 'usr-inst-batu') {
     return { key: 'batu', idOrCode: 'INST-BATU', name: 'Dr. Babasaheb Ambedkar Technological University', label: 'Dr. BATU Technical University' };
   }
-  if (selectedSavedId === 'vvit' || email === 'principal@vvit.ac.in' || actorId === 'usr-inst-vvit') {
+  if (selectedSavedId === 'vvit' || selectedSavedId === 'boundary-x360' || email === 'principal@vvit.ac.in' || actorId === 'usr-inst-vvit') {
     return { key: 'vvit', idOrCode: 'INST-VVIT', name: 'Vasireddy Venkatadri Institute of Technology', label: 'VVIT Institute' };
   }
 
@@ -218,12 +218,12 @@ export function isNotificationForRole(
       const nMsg = (n.message || '').toUpperCase();
       const nTitle = (n.title || '').toUpperCase();
 
-      if (instScope.key === 'coep') return nApp.includes('COEP') || nInst.includes('COEP') || nMsg.includes('COEP') || nTitle.includes('COEP');
-      if (instScope.key === 'giits') return nApp.includes('GIITS') || nInst.includes('GIITS') || nMsg.includes('GIITS') || nMsg.includes('GONNA') || nTitle.includes('GIITS');
-      if (instScope.key === 'pdimtr') return nApp.includes('PDIMTR') || nInst.includes('PDIMTR') || nMsg.includes('PDIMTR') || nMsg.includes('PRERNA') || nTitle.includes('PDIMTR');
-      if (instScope.key === 'apex') return nApp.includes('APEX') || nInst.includes('APEX') || nMsg.includes('APEX') || nTitle.includes('APEX');
-      if (instScope.key === 'batu') return nApp.includes('BATU') || nInst.includes('BATU') || nMsg.includes('BATU') || nTitle.includes('BATU');
-      if (instScope.key === 'vvit') return nApp.includes('VVIT') || nInst.includes('VVIT') || nMsg.includes('VVIT') || nTitle.includes('VVIT');
+      if (instScope.key === 'coep') return nApp.includes('COEP') || nInst === 'INST-SOUTH' || nInst.includes('COEP') || nMsg.includes('COEP') || nTitle.includes('COEP');
+      if (instScope.key === 'giits') return nApp.includes('GIITS') || nInst === 'INST-NORTH' || nInst.includes('GIITS') || nMsg.includes('GIITS') || nMsg.includes('GONNA') || nTitle.includes('GIITS');
+      if (instScope.key === 'pdimtr') return nApp.includes('PDIMTR') || nInst === 'INST-WEST' || nInst.includes('PDIMTR') || nMsg.includes('PDIMTR') || nMsg.includes('PRERNA') || nTitle.includes('PDIMTR');
+      if (instScope.key === 'apex') return nApp.includes('APEX') || nInst === 'INST-APEX' || nInst.includes('APEX') || nMsg.includes('APEX') || nTitle.includes('APEX');
+      if (instScope.key === 'batu') return nApp.includes('BATU') || nInst === 'INST-BATU' || nInst.includes('BATU') || nMsg.includes('BATU') || nTitle.includes('BATU');
+      if (instScope.key === 'vvit') return nApp.includes('VVIT') || nApp.includes('BOUNDARY-X360') || nInst === 'INST-VVIT' || nInst.includes('VVIT') || nMsg.includes('VVIT') || nTitle.includes('VVIT');
 
       if (target && (nApp.includes(target) || nInst.includes(target) || nMsg.includes(target) || nTitle.includes(target))) {
         return true;

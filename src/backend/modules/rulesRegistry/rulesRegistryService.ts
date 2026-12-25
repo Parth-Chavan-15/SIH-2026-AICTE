@@ -14,6 +14,7 @@
  * - In-flight cases remain pinned to the rule version active when filed.
  */
 
+import mongoose from 'mongoose';
 import { evaluateDynamicRoute, DynamicRouteResult } from '../../policy/dynamicRouteEngine';
 
 export interface RegulatoryRuleRecord {
@@ -260,7 +261,7 @@ export function draftNewRule(data: Partial<RegulatoryRuleRecord>, authorId: stri
 
   rulesRegistryDB.set(ruleId, newRule);
 
-  ruleAuditTrail.push({
+  const auditEntry: RuleAuditEvent = {
     eventId: `AUDIT-RULE-${Date.now()}`,
     ruleId,
     version: nextVersion,
@@ -270,7 +271,9 @@ export function draftNewRule(data: Partial<RegulatoryRuleRecord>, authorId: stri
     changeReason: newRule.changeReason || '',
     beforeSnapshot: existing,
     afterSnapshot: newRule
-  });
+  };
+  ruleAuditTrail.push(auditEntry);
+  void persistRuleToMongo(newRule, auditEntry);
 
   return newRule;
 }
@@ -300,7 +303,7 @@ export function publishRule(ruleId: string, authorId: string, reason: string): {
   rule.updatedAt = new Date().toISOString();
   rule.changeReason = reason;
 
-  ruleAuditTrail.push({
+  const auditEntry: RuleAuditEvent = {
     eventId: `AUDIT-RULE-${Date.now()}`,
     ruleId,
     version: rule.version,
@@ -309,9 +312,59 @@ export function publishRule(ruleId: string, authorId: string, reason: string): {
     timestamp: new Date().toISOString(),
     changeReason: reason,
     afterSnapshot: rule
-  });
+  };
+  ruleAuditTrail.push(auditEntry);
+  void persistRuleToMongo(rule, auditEntry);
 
   return { success: true, rule };
+}
+
+export async function persistRuleToMongo(rule: RegulatoryRuleRecord, audit?: RuleAuditEvent): Promise<void> {
+  try {
+    if (mongoose.connection.readyState === 1 && mongoose.connection.db) {
+      await mongoose.connection.db.collection('rules_registry').updateOne(
+        { ruleId: rule.ruleId },
+        { $set: rule },
+        { upsert: true }
+      );
+      if (audit) {
+        await mongoose.connection.db.collection('rules_audit').updateOne(
+          { eventId: audit.eventId },
+          { $set: audit },
+          { upsert: true }
+        );
+      }
+    }
+  } catch {
+    // Non-blocking fallback
+  }
+}
+
+export async function syncRulesRegistryFromMongo(): Promise<number> {
+  try {
+    if (mongoose.connection.readyState === 1 && mongoose.connection.db) {
+      const rules = await mongoose.connection.db.collection('rules_registry').find({}).toArray();
+      for (const raw of rules) {
+        const r = { ...(raw as any) };
+        delete r._id;
+        if (r?.ruleId) {
+          rulesRegistryDB.set(r.ruleId, r as RegulatoryRuleRecord);
+        }
+      }
+      const audits = await mongoose.connection.db.collection('rules_audit').find({}).sort({ timestamp: 1 }).toArray();
+      for (const rawA of audits) {
+        const a = { ...(rawA as any) };
+        delete a._id;
+        if (a?.eventId && !ruleAuditTrail.some(x => x.eventId === a.eventId)) {
+          ruleAuditTrail.push(a as RuleAuditEvent);
+        }
+      }
+      return rules.length + audits.length;
+    }
+  } catch {
+    // Non-blocking
+  }
+  return 0;
 }
 
 export function simulateRouteForFacts(facts: Record<string, any>): DynamicRouteResult {

@@ -10,6 +10,8 @@
  * - Auditable assignment history with allocator, timestamp, reason, previous and new group.
  */
 
+import mongoose from 'mongoose';
+
 export interface CommitteeMember {
   id: string;
   name: string;
@@ -211,6 +213,79 @@ export const allocationHistory: AllocationHistoryRecord[] = [
   }
 ];
 
+const BASELINE_ASSIGNMENTS: Array<[string, { scrutinyGroupId?: string; evcGroupId?: string }]> = Array.from(caseAssignments.entries()).map(([k, v]) => [k, { ...v }]);
+const BASELINE_HISTORY: AllocationHistoryRecord[] = allocationHistory.map((h) => ({ ...h }));
+
+export function recalculateAllocationWorkloads(): void {
+  for (const g of committeeGroups.values()) {
+    let count = 0;
+    for (const a of caseAssignments.values()) {
+      if (a.scrutinyGroupId === g.id || a.evcGroupId === g.id) count++;
+    }
+    g.activeCaseCount = count;
+  }
+}
+
+export async function persistAllocationToMongo(caseId: string, assignment: { scrutinyGroupId?: string; evcGroupId?: string }, record?: AllocationHistoryRecord): Promise<void> {
+  try {
+    if (mongoose.connection.readyState === 1 && mongoose.connection.db) {
+      await mongoose.connection.db.collection('allocation_assignments').updateOne(
+        { caseId },
+        { $set: { caseId, ...assignment } },
+        { upsert: true }
+      );
+      if (record) {
+        await mongoose.connection.db.collection('allocation_history').updateOne(
+          { id: record.id },
+          { $set: record },
+          { upsert: true }
+        );
+      }
+    }
+  } catch {
+    // Non-blocking fallback
+  }
+}
+
+export async function syncAllocationFromMongo(): Promise<number> {
+  try {
+    if (mongoose.connection.readyState === 1 && mongoose.connection.db) {
+      const assignDocs = await mongoose.connection.db.collection('allocation_assignments').find({}).toArray();
+      for (const doc of assignDocs) {
+        const d = doc as any;
+        if (d?.caseId) {
+          const val: { scrutinyGroupId?: string; evcGroupId?: string } = {};
+          if (d.scrutinyGroupId) val.scrutinyGroupId = d.scrutinyGroupId;
+          if (d.evcGroupId) val.evcGroupId = d.evcGroupId;
+          caseAssignments.set(d.caseId, val);
+        }
+      }
+      const histDocs = await mongoose.connection.db.collection('allocation_history').find({}).sort({ allocatedAt: 1 }).toArray();
+      for (const hDoc of histDocs) {
+        const h = { ...(hDoc as any) };
+        delete h._id;
+        if (h?.id && !allocationHistory.some(x => x.id === h.id)) {
+          allocationHistory.push(h as AllocationHistoryRecord);
+        }
+      }
+      recalculateAllocationWorkloads();
+      return assignDocs.length + histDocs.length;
+    }
+  } catch {
+    // Non-blocking
+  }
+  return 0;
+}
+
+export function resetAllocationToBaseline(): void {
+  caseAssignments.clear();
+  for (const [k, v] of BASELINE_ASSIGNMENTS) {
+    caseAssignments.set(k, { ...v });
+  }
+  allocationHistory.splice(0, allocationHistory.length, ...BASELINE_HISTORY.map(h => ({ ...h })));
+  recalculateAllocationWorkloads();
+}
+
 export function getAllGroups(): CommitteeGroup[] {
   return Array.from(committeeGroups.values());
 }
@@ -288,6 +363,7 @@ export function assignCommitteeGroup(params: {
   };
 
   allocationHistory.push(record);
+  void persistAllocationToMongo(params.caseId, existing, record);
   return { success: true, assignment: record };
 }
 

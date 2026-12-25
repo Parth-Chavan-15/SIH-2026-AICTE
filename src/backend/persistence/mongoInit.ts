@@ -4,10 +4,16 @@ import { REQUIRED_INDEXES, deriveRouteType } from './mongoCore';
 import ApplicationModel from '../models/Application.js';
 import { CoreAudit, CoreOutbox, CoreReceipt, CoreDecision } from './records';
 import { APPROVED_2026_POLICIES } from '../policy/candidates';
-import { syncComplianceFromMongo } from '../modules/compliance/complianceService';
+import { syncComplianceFromMongo, seedComplianceDB } from '../modules/compliance/complianceService';
+import { CANONICAL_OBLIGATIONS } from '../data/seedCanonicalCases';
 import { syncDecisionDocumentsFromMongo } from '../modules/decisionDocuments/decisionDocumentsService';
 import { syncAppealsAndHearingsFromMongo } from '../modules/appealsAndHearings/appealsAndHearingsService';
 import { syncEVCTasksFromMongo } from '../modules/evc/evcService';
+import { syncScrutinySnapshotsFromMongo } from '../modules/scrutiny/scrutinyService';
+import { syncAllocationFromMongo } from '../modules/allocation/allocationService';
+import { syncRulesRegistryFromMongo } from '../modules/rulesRegistry/rulesRegistryService';
+import { syncNSWSProfilesFromMongo } from '../modules/nsws/nswsService';
+import { getIdentity } from '../security/identity';
 
 export interface MongoInitResult {
   connected: boolean;
@@ -219,42 +225,85 @@ export async function initMongoDatabase(uri?: string): Promise<MongoInitResult> 
 
       seededCount = appDocs.length;
     } else {
-      // Sync canonical cases to ensure all 5 statutory route cases are present with accurate routeType
+      // Preserve live progressed state of canonical cases; only insert if missing ($setOnInsert)
       const canonicalState = getCanonicalSeedState();
       for (const c of (canonicalState.cases || [])) {
         const routeType = deriveRouteType(c as any);
+        const docOnInsert = {
+          caseData: c,
+          applicationNumber: c.reference,
+          institutionName: c.facts?.institutionName || c.institutionId,
+          institutionCode: c.institutionId,
+          region: c.regionId,
+          state: (c.facts as any)?.state || 'Maharashtra',
+          city: (c.facts as any)?.city || 'Pune',
+          applicationType: c.category,
+          academicYear: c.session,
+          program: String(c.facts?.program || 'Engineering & Technology'),
+          proposedIntake: Number(c.facts?.proposedIntake || 180),
+          routeType,
+          currentStage: c.state === 'submitted' ? 'Application Submitted'
+            : c.state === 'scrutiny_pending' ? 'Scrutiny in Progress'
+            : c.state === 'rescrutiny_pending' ? 'Deficiency Communicated'
+            : c.state === 'evc_pending' ? 'EVC Scheduled'
+            : c.state === 'decision_pending' ? 'Executive Committee Approval'
+            : c.state === 'conditionally_approved' ? 'Approval Issued'
+            : c.state === 'policy_review_required' ? 'Policy review required'
+            : 'Application Submitted',
+          currentStageStartedAt: new Date(c.stageEnteredAt),
+          submittedAt: new Date(c.createdAt),
+          stageDeadlineDays: 10,
+          slaStatus: 'within_sla',
+          priority: 'High',
+          documents: [],
+          observations: [],
+          timeline: [],
+          createdAt: new Date(c.createdAt),
+          updatedAt: new Date(c.updatedAt)
+        };
 
         await db.collection('applications').updateOne(
           { 'caseData.id': c.id },
-          {
-            $set: {
-              caseData: c,
-              applicationNumber: c.reference,
-              institutionName: c.facts?.institutionName || c.institutionId,
-              institutionCode: c.institutionId,
-              region: c.regionId,
-              routeType,
-              academicYear: c.session,
-              applicationType: c.category
-            }
-          },
+          { $setOnInsert: docOnInsert },
           { upsert: true }
         );
       }
       for (const inst of (canonicalState.institutions || [])) {
         await db.collection('institutions').updateOne(
           { id: inst.id },
-          { $set: inst },
+          { $setOnInsert: inst },
           { upsert: true }
         );
       }
     }
 
+    // Re-hydrate custom institution scopes from persisted applications so custom institutions stay accessible after restarts
+    try {
+      const idp = getIdentity();
+      const persistedApps = await db.collection('applications')
+        .find({}, { projection: { 'caseData.institutionId': 1, 'caseData.regionId': 1, institutionCode: 1, region: 1 } })
+        .toArray();
+      for (const doc of persistedApps) {
+        const instId = (doc as any)?.caseData?.institutionId || (doc as any)?.institutionCode;
+        const regId = (doc as any)?.caseData?.regionId || (doc as any)?.region;
+        if (instId) {
+          (idp as any).ensureInstitutionScope?.(instId, regId);
+        }
+      }
+    } catch {
+      // Non-blocking scope hydration
+    }
+
     // 4. Synchronize companion in-memory caches with durable MongoDB state
+    seedComplianceDB(CANONICAL_OBLIGATIONS);
     await syncComplianceFromMongo();
     await syncDecisionDocumentsFromMongo();
     await syncAppealsAndHearingsFromMongo();
     await syncEVCTasksFromMongo();
+    await syncScrutinySnapshotsFromMongo();
+    await syncAllocationFromMongo();
+    await syncRulesRegistryFromMongo();
+    await syncNSWSProfilesFromMongo();
 
     return {
       connected: true,

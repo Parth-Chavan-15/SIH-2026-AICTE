@@ -390,9 +390,7 @@ const CANONICAL_PRESETS: CollegePreset[] = [
 
     signatory: 'Dr. Ramesh Kadam',
 
-    mobile: '9822334455',
-
-    email: 'principal@coep.ac.in',
+    email: 'principal@vvit.ac.in',
 
     category: 'increase_intake',
 
@@ -3210,33 +3208,83 @@ export const NSWSSimulationView: React.FC<NSWSSimulationViewProps> = ({
             </div>
 
             <div className="p-3.5 bg-emerald-50/70 rounded-xl border border-emerald-200 space-y-2">
-              <div className="flex justify-between items-center">
-                <span className="text-emerald-800 font-semibold">Submission Status:</span>
-                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-300">
-                  Submitted / Scrutiny Pending
-                </span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-emerald-800 font-semibold">Calculated Route &amp; Stages:</span>
-                <span className="font-bold text-blue-900 text-right max-w-[220px] truncate">
-                  {formatRouteTypeName(routeDecision?.route || '') || activePreset.expectedRoute}
-                </span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-emerald-800 font-semibold">Pinned Handbook Version:</span>
-                <span className="font-mono font-bold text-slate-800">APH-2024-27-V2</span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-emerald-800 font-semibold">Submission Timestamp:</span>
-                <span className="font-mono text-slate-600 text-[11px]">
-                  {new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' })}
-                </span>
-              </div>
+              {(() => {
+                const rawState = String(submittedApp?.state || 'submitted').toLowerCase();
+                const stageMeta =
+                  rawState === 'approved' || rawState === 'conditionally_approved'
+                    ? { label: rawState === 'conditionally_approved' ? 'Conditionally Approved' : 'Approved / Order Issued', badge: 'bg-emerald-100 text-emerald-800 border-emerald-300' }
+                    : rawState === 'rejected'
+                    ? { label: 'Application Rejected', badge: 'bg-rose-100 text-rose-800 border-rose-300' }
+                    : rawState === 'policy_review_required'
+                    ? { label: 'Policy Review Hold (Boundary Guard)', badge: 'bg-rose-100 text-rose-800 border-rose-300' }
+                    : rawState === 'decision_pending'
+                    ? { label: 'Executive Council Decision Pending', badge: 'bg-indigo-100 text-indigo-800 border-indigo-300' }
+                    : rawState === 'evc_pending'
+                    ? { label: 'EVC Inspection Scheduled', badge: 'bg-purple-100 text-purple-800 border-purple-300' }
+                    : rawState === 'rescrutiny_pending'
+                    ? { label: 'Re-Scrutiny Pending', badge: 'bg-amber-100 text-amber-800 border-amber-300' }
+                    : rawState === 'correction_required'
+                    ? { label: 'Deficiency Cure Pending (Institution)', badge: 'bg-orange-100 text-orange-800 border-orange-300' }
+                    : rawState === 'scrutiny_pending'
+                    ? { label: 'Desk Scrutiny in Progress', badge: 'bg-amber-100 text-amber-800 border-amber-300' }
+                    : { label: 'Submitted / Scrutiny Pending', badge: 'bg-amber-100 text-amber-800 border-amber-300' };
+                const resolvedRoute =
+                  formatRouteTypeName(
+                    routeDecision?.routeType ||
+                    routeDecision?.route ||
+                    (submittedApp as any)?.routeType ||
+                    (submittedApp?.route?.result === 'review_required'
+                      ? 'Policy review required'
+                      : submittedApp?.route?.stages?.includes('evc_pending') && submittedApp?.route?.stages?.includes('scrutiny_pending')
+                      ? 'SCRUTINY_AND_EVC'
+                      : submittedApp?.route?.stages?.includes('evc_pending')
+                      ? 'ONLY_EVC'
+                      : submittedApp?.route?.stages?.length === 0
+                      ? 'FAST_TRACK_EOA'
+                      : 'SCRUTINY_ONLY')
+                  ) || activePreset.expectedRoute;
+                const pinnedVersion = submittedApp?.policyRevisionId || routeDecision?.policyRevisionId || 'APH-2024-27-V2';
+                const createdTs = submittedApp?.createdAt ? new Date(submittedApp.createdAt) : new Date();
+                const updatedTs = submittedApp?.updatedAt ? new Date(submittedApp.updatedAt) : null;
+                return (
+                  <>
+                    <div className="flex justify-between items-center gap-2">
+                      <span className="text-emerald-800 font-semibold">Current Workflow Status:</span>
+                      <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold border ${stageMeta.badge}`}>
+                        {stageMeta.label}{submittedApp?.version && submittedApp.version > 1 ? ` (v${submittedApp.version})` : ''}
+                      </span>
+                    </div>
+                    <div className="flex justify-between items-center gap-2">
+                      <span className="text-emerald-800 font-semibold">Calculated Route &amp; Stages:</span>
+                      <span className="font-bold text-blue-900 text-right max-w-[220px] truncate" title={resolvedRoute}>
+                        {resolvedRoute}
+                      </span>
+                    </div>
+                    <div className="flex justify-between items-center gap-2">
+                      <span className="text-emerald-800 font-semibold">Pinned Handbook Version:</span>
+                      <span className="font-mono font-bold text-slate-800">{pinnedVersion}</span>
+                    </div>
+                    <div className="flex justify-between items-center gap-2">
+                      <span className="text-emerald-800 font-semibold">
+                        {isDuplicateSubmission && updatedTs && submittedApp?.updatedAt !== submittedApp?.createdAt
+                          ? 'Original Submission / Last Update:'
+                          : 'Submission Timestamp:'}
+                      </span>
+                      <span className="font-mono text-slate-600 text-[11px] text-right">
+                        {createdTs.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' })}
+                      </span>
+                    </div>
+                  </>
+                );
+              })()}
             </div>
           </div>
 
           <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 text-xs text-slate-600 leading-relaxed">
-            The application has successfully traversed the National Single Window System (NSWS) intake adapter and entered the AICTE regional queue. An immutable policy snapshot has been pinned under <code>APH-2024-27-V2</code>. You can now authenticate into the Institution Signatory Portal to monitor real-time review progress.
+            {isDuplicateSubmission
+              ? <>Existing NSWS application record retrieved from persistent AICTE storage (current state: <strong>{submittedApp?.state || 'submitted'}</strong>, version <code>v{submittedApp?.version || 1}</code>). Its pinned policy snapshot remains <code>{submittedApp?.policyRevisionId || 'APH-2024-27-V2'}</code>. Sign in to the Institution Signatory Portal below to continue tracking or curing this live dossier.</>
+              : <>The application has successfully traversed the National Single Window System (NSWS) intake adapter and entered the AICTE regional queue. An immutable policy snapshot has been pinned under <code>{submittedApp?.policyRevisionId || routeDecision?.policyRevisionId || 'APH-2024-27-V2'}</code>. You can now authenticate into the Institution Signatory Portal to monitor real-time review progress.</>
+            }
           </div>
 
           {/* Action Buttons */}
@@ -3329,7 +3377,7 @@ export const NSWSSimulationView: React.FC<NSWSSimulationViewProps> = ({
               </button>
             </div>
             <p className="text-xs text-slate-600">
-              Select one of the 5 seeded technical institutions to immediately access its Applicant Workspace:
+              Select one of the 6 seeded technical institutions to immediately access its Applicant Workspace:
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[60vh] overflow-y-auto pt-1">
               {[
@@ -3338,6 +3386,7 @@ export const NSWSSimulationView: React.FC<NSWSSimulationViewProps> = ({
                 { id: 'pdimtr', name: 'PDIMTR Management', code: '1-109704178', region: 'Western', email: 'principal@pdimtr.ac.in' },
                 { id: 'apex', name: 'Apex Polytechnic Institute', code: '1-331049280', region: 'Northern', email: 'principal@apex.ac.in' },
                 { id: 'batu', name: 'Dr. BATU Tech University', code: '1-192014810', region: 'Western', email: 'principal@batu.ac.in' },
+                { id: 'vvit', name: 'Vidya Vardhini Inst. of Tech (X=360)', code: '1-55449921', region: 'Western', email: 'principal@vvit.ac.in' },
               ].map(p => (
                 <button
                   key={p.id}

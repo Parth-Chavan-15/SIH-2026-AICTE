@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import type {
   ApiResult,
   Application,
@@ -54,7 +55,61 @@ const giitsFixtureSnapshot: ScrutinySnapshot = {
 };
 snapshotsById.set(giitsFixtureSnapshot.id, giitsFixtureSnapshot);
 snapshotsByCaseId.set(giitsFixtureSnapshot.applicationId, [giitsFixtureSnapshot]);
-snapshotsByCaseId.set(initialFixtureSnapshot.applicationId, [initialFixtureSnapshot]);
+
+export async function persistScrutinySnapshotToMongo(snapshot: ScrutinySnapshot): Promise<void> {
+  try {
+    if (mongoose.connection.readyState === 1 && mongoose.connection.db) {
+      await mongoose.connection.db.collection('scrutiny_snapshots').updateOne(
+        { id: snapshot.id },
+        { $set: snapshot },
+        { upsert: true }
+      );
+    }
+  } catch {
+    // Non-blocking fallback for offline/unit runs
+  }
+}
+
+export async function syncScrutinySnapshotsFromMongo(): Promise<number> {
+  try {
+    if (mongoose.connection.readyState === 1 && mongoose.connection.db) {
+      const items = await mongoose.connection.db.collection('scrutiny_snapshots').find({}).sort({ round: 1, signedAt: 1 }).toArray();
+      if (items.length > 0) {
+        const grouped = new Map<ID, ScrutinySnapshot[]>();
+        for (const raw of items) {
+          const snap = raw as unknown as ScrutinySnapshot;
+          if (!snap?.id || !snap?.applicationId) continue;
+          const cleanSnap: ScrutinySnapshot = { ...snap };
+          delete (cleanSnap as any)._id;
+          snapshotsById.set(cleanSnap.id, cleanSnap);
+          const list = grouped.get(cleanSnap.applicationId) || [];
+          const idx = list.findIndex(s => s.id === cleanSnap.id);
+          if (idx >= 0) list[idx] = cleanSnap;
+          else list.push(cleanSnap);
+          grouped.set(cleanSnap.applicationId, list);
+        }
+        for (const [caseId, list] of grouped.entries()) {
+          list.sort((a, b) => (a.round || 0) - (b.round || 0) || String(a.signedAt).localeCompare(String(b.signedAt)));
+          snapshotsByCaseId.set(caseId, list);
+        }
+      }
+      return items.length;
+    }
+  } catch {
+    // Non-blocking
+  }
+  return 0;
+}
+
+export function resetScrutinySnapshotsToBaseline(): void {
+  snapshotsById.clear();
+  snapshotsByCaseId.clear();
+  idempotencyStore.clear();
+  snapshotsById.set(initialFixtureSnapshot.id, structuredClone(initialFixtureSnapshot));
+  snapshotsByCaseId.set(initialFixtureSnapshot.applicationId, [structuredClone(initialFixtureSnapshot)]);
+  snapshotsById.set(giitsFixtureSnapshot.id, structuredClone(giitsFixtureSnapshot));
+  snapshotsByCaseId.set(giitsFixtureSnapshot.applicationId, [structuredClone(giitsFixtureSnapshot)]);
+}
 
 export function getOrCreateSnapshotForApplication(
   applicationId: ID,
@@ -83,6 +138,7 @@ export function getOrCreateSnapshotForApplication(
     snapshotsById.set(autoSnapshot.id, autoSnapshot);
     list = [autoSnapshot];
     snapshotsByCaseId.set(applicationId, list);
+    void persistScrutinySnapshotToMongo(autoSnapshot);
   }
   return list[list.length - 1];
 }
@@ -132,6 +188,7 @@ export async function signSnapshot(
   snapshotsById.set(snapshot.id, snapshot);
   existingSnapshots.push(snapshot);
   snapshotsByCaseId.set(tx.application.id, existingSnapshots);
+  void persistScrutinySnapshotToMongo(snapshot);
 
   // Update application state
   const updatedCase: Application = {
@@ -191,6 +248,7 @@ export async function applyScopedCorrections(
       (targetItem as any).rectificationResponse = change.response;
     }
   }
+  void persistScrutinySnapshotToMongo(snapshot);
 
   const updatedCase: Application = {
     ...tx.application,
@@ -470,6 +528,7 @@ export async function rescrutinize(
       }
     }
     snapshot.deficiencyItemIds = remainingDeficiencies;
+    void persistScrutinySnapshotToMongo(snapshot);
 
     const route = await corePort.getRouteExplanation(applicationId);
     let nextState = tx.application.state;

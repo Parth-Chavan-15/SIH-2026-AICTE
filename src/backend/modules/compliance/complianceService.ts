@@ -112,16 +112,92 @@ export async function persistStoredDocumentToMongo(doc: StoredDocument): Promise
   }
 }
 
+export async function persistComplianceTimerToMongo(task: ComplianceTimerTask): Promise<void> {
+  try {
+    if (mongoose.connection.readyState === 1 && mongoose.connection.db) {
+      await mongoose.connection.db.collection('compliance_timers').updateOne(
+        { timerId: task.timerId },
+        { $set: task },
+        { upsert: true }
+      );
+    }
+  } catch {
+    // Non-blocking fallback
+  }
+}
+
+export async function persistComplianceAlertToMongo(alert: any): Promise<void> {
+  try {
+    if (mongoose.connection.readyState === 1 && mongoose.connection.db && alert?.dedupeKey) {
+      await mongoose.connection.db.collection('compliance_alerts').updateOne(
+        { dedupeKey: alert.dedupeKey },
+        { $set: alert },
+        { upsert: true }
+      );
+    }
+  } catch {
+    // Non-blocking fallback
+  }
+}
+
+export async function persistSimulatedClockToMongo(timestamp: number): Promise<void> {
+  try {
+    if (mongoose.connection.readyState === 1 && mongoose.connection.db) {
+      await mongoose.connection.db.collection('compliance_meta').updateOne(
+        { key: 'simulatedClockTimestamp' },
+        { $set: { key: 'simulatedClockTimestamp', value: timestamp } },
+        { upsert: true }
+      );
+    }
+  } catch {
+    // Non-blocking fallback
+  }
+}
+
 export async function syncComplianceFromMongo(): Promise<number> {
   try {
     if (mongoose.connection.readyState === 1 && mongoose.connection.db) {
-      const items = await mongoose.connection.db.collection('compliance_obligations').find({}).toArray();
+      const db = mongoose.connection.db;
+      const items = await db.collection('compliance_obligations').find({}).toArray();
       let count = 0;
       for (const item of items) {
-        if (item && (item as any).id) {
-          complianceDB.obligations.set((item as any).id, item as any);
+        const clean = { ...(item as any) };
+        delete clean._id;
+        if (clean?.id) {
+          complianceDB.obligations.set(clean.id, clean as any);
           count++;
         }
+      }
+      const docItems = await db.collection('compliance_documents').find({}).toArray();
+      for (const d of docItems) {
+        const clean = { ...(d as any) };
+        delete clean._id;
+        if (clean?.id) {
+          complianceDB.documents.set(clean.id, clean as any);
+          count++;
+        }
+      }
+      const timerItems = await db.collection('compliance_timers').find({}).toArray();
+      for (const t of timerItems) {
+        const clean = { ...(t as any) };
+        delete clean._id;
+        if (clean?.timerId) {
+          complianceDB.timers.set(clean.timerId, clean as any);
+          count++;
+        }
+      }
+      const alertItems = await db.collection('compliance_alerts').find({}).toArray();
+      for (const a of alertItems) {
+        const clean = { ...(a as any) };
+        delete clean._id;
+        if (clean?.dedupeKey) {
+          complianceDB.deliveredAlerts.set(clean.dedupeKey, clean as any);
+          count++;
+        }
+      }
+      const clockDoc = await db.collection('compliance_meta').findOne({ key: 'simulatedClockTimestamp' });
+      if (clockDoc && typeof (clockDoc as any).value === 'number') {
+        complianceDB.simulatedClockTimestamp = (clockDoc as any).value;
       }
       return count;
     }
@@ -185,6 +261,7 @@ export const complianceObligationParticipant: DecisionObligationParticipant = {
         attempts: 0,
       };
       complianceDB.timers.set(task.timerId, task);
+      void persistComplianceTimerToMongo(task);
 
       result.push(obligation);
     }
@@ -240,6 +317,7 @@ export function uploadDocumentEvidence(params: {
   if (priorActive) {
     priorActive.status = 'superseded';
     complianceDB.documents.set(priorActive.id, priorActive);
+    void persistStoredDocumentToMongo(priorActive);
   }
 
   complianceDB.documents.set(newDoc.id, newDoc);
@@ -291,6 +369,7 @@ export function verifyDocumentEvidence(params: {
         if (task.obligationId === obl.id && task.status === 'scheduled') {
           task.status = 'SUPPRESSED_STALE';
           complianceDB.timers.set(timerId, task);
+          void persistComplianceTimerToMongo(task);
         }
       }
     } else if (params.decision === 'rejected') {
@@ -314,6 +393,7 @@ export function advanceClockByDays(days: number): {
 } {
   complianceDB.simulatedClockTimestamp += days * 24 * 60 * 60 * 1000;
   const currentClock = complianceDB.simulatedClockTimestamp;
+  void persistSimulatedClockToMongo(currentClock);
 
   let firedCount = 0;
   let suppressedCount = 0;
@@ -329,6 +409,7 @@ export function advanceClockByDays(days: number): {
     if (obl && (obl.status === 'verified' || obl.status === 'closed')) {
       task.status = 'SUPPRESSED_STALE';
       complianceDB.timers.set(timerId, task);
+      void persistComplianceTimerToMongo(task);
       suppressedCount++;
       continue;
     }
@@ -337,13 +418,15 @@ export function advanceClockByDays(days: number): {
     if (currentClock >= task.dueTimestamp) {
       // Deduplication check: Has an alert with this dedupeKey already been delivered?
       if (!complianceDB.deliveredAlerts.has(task.dedupeKey)) {
-        complianceDB.deliveredAlerts.set(task.dedupeKey, {
+        const alertRecord = {
           id: `ALT-${randomUUID().slice(0, 8)}`,
           dedupeKey: task.dedupeKey,
           title: `CRITICAL SLA / COMPLIANCE BREACH: ${task.clockType}`,
           message: `${task.dueReason} (Rule: ${task.ruleCitation}). Due: ${task.dueAt}`,
           timestamp: new Date(currentClock).toISOString(),
-        });
+        };
+        complianceDB.deliveredAlerts.set(task.dedupeKey, alertRecord);
+        void persistComplianceAlertToMongo(alertRecord);
         task.status = 'sent';
         task.attempts += 1;
         task.lastAttemptAt = new Date(currentClock).toISOString();
@@ -354,6 +437,7 @@ export function advanceClockByDays(days: number): {
         task.attempts += 1;
       }
       complianceDB.timers.set(timerId, task);
+      void persistComplianceTimerToMongo(task);
     }
   }
 

@@ -1,6 +1,7 @@
 import type { Actor } from '../shared/contracts';
 import { executeSafeDemoReset } from './services/safeDemoResetService';
 import express, { Express, Request, Response, NextFunction } from 'express';
+import mongoose from 'mongoose';
 import { randomUUID } from 'node:crypto';
 import { createCoreRouter } from './core/router';
 import { createMemoryStorageAdapter } from './persistence/memoryAdapter';
@@ -64,8 +65,10 @@ export function createCompanionApp(options?: {
   // Initialize storage seeded with 5 canonical real-world college cases
   const storage = options?.storage ?? createMemoryStorageAdapter(getCanonicalSeedState());
 
-  // Initialize Member 3 compliance state
-  seedComplianceDB(CANONICAL_OBLIGATIONS);
+  // Initialize Member 3 compliance state for isolated/in-memory runs (connected startup hydrates from MongoDB)
+  if (!options?.storage || mongoose.connection.readyState !== 1) {
+    seedComplianceDB(CANONICAL_OBLIGATIONS);
+  }
 
   // Standard Express Middleware
   app.disable('x-powered-by');

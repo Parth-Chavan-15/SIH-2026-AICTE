@@ -308,14 +308,17 @@ export function SessionGate({ children }: { children: React.ReactNode }) {
             onBackToGateway={() => setViewMode('landing')}
             onOpenInstitutionModal={() => setShowInstModal(true)}
             onContinueToInstitutionPortal={async (presetId, email, institutionId) => {
-              if (presetId === 'custom' && institutionId) {
-                try { localStorage.setItem('sih_selected_college_id', institutionId); } catch {}
-              } else if (presetId) {
-                try { localStorage.setItem('sih_selected_college_id', presetId); } catch {}
+              const normalizedCollegeId =
+                presetId === 'batu-shifting' ? 'batu' :
+                presetId === 'boundary-x360' ? 'vvit' :
+                presetId === 'custom' ? (institutionId || 'custom') :
+                presetId;
+              if (normalizedCollegeId) {
+                try { localStorage.setItem('sih_selected_college_id', normalizedCollegeId); } catch {}
               }
               const targetKey = presetId === 'custom'
                 ? (institutionId || email || 'custom')
-                : (presetId || email);
+                : (normalizedCollegeId || presetId || email);
               await handleAccessNode(targetKey);
             }}
           />

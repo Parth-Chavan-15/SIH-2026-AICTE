@@ -4,7 +4,8 @@ import {
   verifyPan,
   verifyDSC,
   buildApplicationFromNSWS,
-  simulatedProfiles
+  simulatedProfiles,
+  persistNSWSProfileToMongo
 } from './nswsService';
 import { evaluateDynamicRoute } from '../../policy/dynamicRouteEngine';
 import { verifyDSCSignature } from '../../adapters/ecosystemAdapters';
@@ -136,6 +137,7 @@ export function createNSWSRouter(storage: CaseStorage): Router {
           verifiedAt: dscResult.verifiedAt
         };
         simulatedProfiles.set(investorId, profile);
+        void persistNSWSProfileToMongo(profile);
       }
 
       return res.status(200).json({ success: true, data: { ...result, ...dscResult } });
@@ -194,13 +196,14 @@ export function createNSWSRouter(storage: CaseStorage): Router {
       const { CoreAudit } = await import('../../persistence/records');
 
       let existingDoc: any = null;
+      const queryCriteria: any[] = [
+        { 'caseData.id': application.id },
+        { applicationNumber: application.reference },
+        { 'caseData.reference': application.reference }
+      ];
+
       if (mongoose.connection?.readyState === 1) {
         const ApplicationModel = (await import('../../models/Application.js')).default;
-        const queryCriteria: any[] = [
-          { 'caseData.id': application.id },
-          { applicationNumber: application.reference },
-          { 'caseData.reference': application.reference }
-        ];
 
         if (false && application.facts?.nswsInvestorId) {
           queryCriteria.push({ 'caseData.facts.nswsInvestorId': application.facts.nswsInvestorId });
