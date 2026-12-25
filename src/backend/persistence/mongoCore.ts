@@ -16,7 +16,7 @@ const filter = (actor: Actor) => actor.scope === 'global' ? {} : { 'caseData.ins
 export function deriveRouteType(a: Application): string {
   if (a.route?.result === 'review_required') return 'Policy review required';
   const stages = a.route?.stages || [];
-  if (stages.includes('sac_shc_review') || stages.includes('appellate_review') || a.category === 'deficiency_appeal' || a.route?.policyRevisionId?.includes('SAC_SHC')) {
+  if ((stages as string[]).includes('sac_shc_review') || (stages as string[]).includes('appellate_review') || a.category === 'deficiency_appeal' || a.route?.policyRevisionId?.includes('SAC_SHC')) {
     return 'Scrutiny + EVC + SAC/SHC';
   }
   if (stages.includes('evc_pending') && stages.includes('scrutiny_pending')) {

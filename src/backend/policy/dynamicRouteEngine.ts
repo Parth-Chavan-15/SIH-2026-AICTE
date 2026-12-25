@@ -593,9 +593,9 @@ export function evaluateDynamicRoute(facts: Record<string, any>): DynamicRouteRe
       const finalEligibilityStatus = eligibilityStatus === 'INELIGIBLE'
         ? 'INELIGIBLE'
         : (unresolvedFlags.length > 0 ? 'POLICY_REVIEW_REQUIRED' : 'ELIGIBLE');
-      const effectiveStages = finalEligibilityStatus === 'INELIGIBLE'
+      const effectiveStages: CaseState[] = (finalEligibilityStatus === 'INELIGIBLE'
         ? ['submitted', 'rejected_ineligible']
-        : (unresolvedFlags.length > 0 ? ['submitted', 'policy_review_required'] : stages);
+        : (unresolvedFlags.length > 0 ? ['submitted', 'policy_review_required'] : stages)) as CaseState[];
 
       return {
         policyRevisionId: 'POL-2026-INTAKE-NBA',
@@ -672,9 +672,9 @@ export function evaluateDynamicRoute(facts: Record<string, any>): DynamicRouteRe
       const finalEligibilityStatus = eligibilityStatus === 'INELIGIBLE'
         ? 'INELIGIBLE'
         : (unresolvedFlags.length > 0 ? 'POLICY_REVIEW_REQUIRED' : 'ELIGIBLE');
-      const effectiveStages = finalEligibilityStatus === 'INELIGIBLE'
+      const effectiveStages: CaseState[] = (finalEligibilityStatus === 'INELIGIBLE'
         ? ['submitted', 'rejected_ineligible']
-        : (unresolvedFlags.length > 0 ? ['submitted', 'policy_review_required'] : stages);
+        : (unresolvedFlags.length > 0 ? ['submitted', 'policy_review_required'] : stages)) as CaseState[];
 
       return {
         policyRevisionId: 'POL-2026-INTAKE-NON-NBA',

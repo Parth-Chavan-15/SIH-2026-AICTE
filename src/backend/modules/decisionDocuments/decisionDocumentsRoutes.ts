@@ -233,12 +233,13 @@ export function createDecisionDocumentsRouter(storage?: CaseStorage): Router {
     // Tenant Scoping: Institution actors can strictly ONLY view their own decision letters
     if (actor && (actor.roles?.includes('institution') || actor.id?.startsWith('usr-inst-'))) {
       const allowedInsts = new Set(actor.institutionIds || []);
-      const isCOEP = actor.email === 'principal@coep.ac.in' || actor.id === 'usr-inst-coep';
-      const isGIITS = actor.email === 'principal@giits.ac.in' || actor.id === 'usr-inst-giits';
-      const isPDIMTR = actor.email === 'principal@pdimtr.ac.in' || actor.id === 'usr-inst-pdimtr';
-      const isBATU = actor.email === 'principal@batu.ac.in' || actor.id === 'usr-inst-batu';
-      const isAPEX = actor.email === 'principal@apex.ac.in' || actor.id === 'usr-inst-apex';
-      const isVVIT = actor.email === 'principal@vvit.ac.in' || actor.id === 'usr-inst-vvit';
+      const actorEmail = (actor as { email?: string }).email;
+      const isCOEP = actorEmail === 'principal@coep.ac.in' || actor.id === 'usr-inst-coep';
+      const isGIITS = actorEmail === 'principal@giits.ac.in' || actor.id === 'usr-inst-giits';
+      const isPDIMTR = actorEmail === 'principal@pdimtr.ac.in' || actor.id === 'usr-inst-pdimtr';
+      const isBATU = actorEmail === 'principal@batu.ac.in' || actor.id === 'usr-inst-batu';
+      const isAPEX = actorEmail === 'principal@apex.ac.in' || actor.id === 'usr-inst-apex';
+      const isVVIT = actorEmail === 'principal@vvit.ac.in' || actor.id === 'usr-inst-vvit';
 
       docs = docs.filter(d => {
         if (d.permanentInstituteId && allowedInsts.has(d.permanentInstituteId)) return true;

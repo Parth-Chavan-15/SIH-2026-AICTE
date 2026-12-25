@@ -203,7 +203,7 @@ export function createWorkflowRouter(storage: CaseStorage): Router {
         systemWorkflowNotifications.unshift({
           id: `NOTIF-WF-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
           recipientId: actor.id,
-          title: `Workflow Action: ${app.institutionName || app.id}`,
+          title: `Workflow Action: ${(app as any).institutionName || (app.facts as any)?.institutionName || app.institutionId}`,
           message: reason || `Application state advanced from ${app.state} to ${nextState} (${targetStage || action}).`,
           severity: nextState === 'rejected' ? 'high' : nextState === 'approved' ? 'low' : 'medium',
           isRead: false,

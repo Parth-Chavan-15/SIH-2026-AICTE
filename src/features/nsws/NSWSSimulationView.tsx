@@ -390,6 +390,8 @@ const CANONICAL_PRESETS: CollegePreset[] = [
 
     signatory: 'Dr. Ramesh Kadam',
 
+    mobile: '9822334455',
+
     email: 'principal@vvit.ac.in',
 
     category: 'increase_intake',
@@ -1903,7 +1905,7 @@ export const NSWSSimulationView: React.FC<NSWSSimulationViewProps> = ({
 
                     <span className="text-[10px] font-mono font-bold px-1.5 py-0.2 rounded bg-blue-100 text-blue-800">
 
-                      +{proposedIntake - existingIntake} Seats
+                      +{Number(proposedIntake || 0) - Number(existingIntake || 0)} Seats
 
                     </span>
 
@@ -1945,7 +1947,7 @@ export const NSWSSimulationView: React.FC<NSWSSimulationViewProps> = ({
 
                   </div>
 
-                  {nbaAccredited && nbaScore >= 650 && (
+                  {nbaAccredited && Number(nbaScore || 0) >= 650 && (
 
                     <span className="text-[10px] text-emerald-700 font-semibold block mt-1">
 
@@ -2179,7 +2181,7 @@ export const NSWSSimulationView: React.FC<NSWSSimulationViewProps> = ({
                               value={coreBranchesCount}
                               onChange={handleNumericChange(setCoreBranchesCount, true)}
                             />
-                            {coreBranchesCount < 3 && (
+                            {Number(coreBranchesCount || 0) < 3 && (
                               <span className="text-[10px] text-rose-600 font-semibold block mt-0.5">
                                 Deficit: At least 3 core branches required for intake expansion.
                               </span>
@@ -2196,7 +2198,7 @@ export const NSWSSimulationView: React.FC<NSWSSimulationViewProps> = ({
                               value={nonCsCoreBranchesCount}
                               onChange={handleNumericChange(setNonCsCoreBranchesCount, true)}
                             />
-                            {nonCsCoreBranchesCount < 2 && (
+                            {Number(nonCsCoreBranchesCount || 0) < 2 && (
                               <span className="text-[10px] text-rose-600 font-semibold block mt-0.5">
                                 Deficit: At least 2 non-CS core branches required.
                               </span>
@@ -2220,7 +2222,7 @@ export const NSWSSimulationView: React.FC<NSWSSimulationViewProps> = ({
                         value={passOutBatchesCount}
                         onChange={handleNumericChange(setPassOutBatchesCount, true)}
                       />
-                      {passOutBatchesCount < 1 && (
+                      {Number(passOutBatchesCount || 0) < 1 && (
                         <span className="text-[10px] text-rose-600 font-semibold block mt-0.5">
                           Ineligible: Minimum 1 batch must have graduated to apply for ODL/OL.
                         </span>
@@ -2345,7 +2347,7 @@ export const NSWSSimulationView: React.FC<NSWSSimulationViewProps> = ({
                       value={builtUpAreaSqM}
                       onChange={handleNumericChange(setBuiltUpAreaSqM, false)}
                     />
-                    {builtUpAreaSqM < 0 && (
+                    {Number(builtUpAreaSqM || 0) < 0 && (
                       <span className="text-[10px] text-rose-600 font-semibold block mt-1">
                         Violation: Negative built-up area violates Annexure 4 norms.
                       </span>

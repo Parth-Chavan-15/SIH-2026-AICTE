@@ -291,7 +291,7 @@ export function createNSWSRouter(storage: CaseStorage): Router {
           const actor: Actor = {
             id: 'SYSTEM_NSWS_SIMULATION',
             roles: ['institution'],
-            permissions: ['case.create', 'case.read', 'case.update'],
+            permissions: ['case.create', 'case.read', 'case.transition'],
             scope: 'global',
             institutionIds: ['*'],
             regionIds: ['*']

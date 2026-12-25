@@ -626,11 +626,11 @@ export const EVCReportsView: React.FC<EVCReportsViewProps> = ({ onSelectApplicat
                       `Report ID: ${selectedReport.id}\n` +
                       `Application Number: ${selectedReport.applicationNumber || 'N/A'}\n` +
                       `Institution Name: ${selectedReport.institutionName}\n` +
-                      `Inspection Date: ${selectedReport.inspectionDate} ${selectedReport.inspectionTime || ''}\n` +
+                      `Inspection Date: ${(selectedReport as any).inspectionDate || selectedReport.scheduledDate || 'Scheduled'} ${(selectedReport as any).inspectionTime || selectedReport.scheduledTime || ''}\n` +
                       `Committee Chairman: ${selectedReport.committeeChairman}\n` +
                       `Status: ${selectedReport.status}\n` +
                       `Recommendation: ${selectedReport.recommendation || 'Pending'}\n` +
-                      `Summary Remarks: ${selectedReport.remarks || 'Standard physical evaluation recorded.'}\n` +
+                      `Summary Remarks: ${(selectedReport as any).remarks || selectedReport.reportSummary || 'Standard physical evaluation recorded.'}\n` +
                       `Cryptographic Verification: SHA-256 Intact\n` +
                       `Generated: ${new Date().toISOString()}`;
 

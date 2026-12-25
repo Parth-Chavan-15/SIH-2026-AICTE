@@ -159,10 +159,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       setLoading(true);
     }
     try {
-      const isInst = currentRole === 'institution';
-      const isScrutiny = currentRole === 'scrutiny' || (currentRole as any) === 'reviewer';
-      const isEvc = currentRole === 'evc' || currentRole === 'evc_committee';
-      const isOfficer = currentRole === 'officer' || currentRole === 'admin' || currentRole === 'superadmin' || currentRole === 'regional_officer' || currentRole === 'bureau_officer';
+      const roleStr = String(currentRole);
+      const isInst = roleStr === 'institution';
+      const isScrutiny = roleStr === 'scrutiny' || roleStr === 'reviewer';
+      const isEvc = roleStr === 'evc' || roleStr === 'evc_committee';
+      const isOfficer = roleStr === 'officer' || roleStr === 'admin' || roleStr === 'superadmin' || roleStr === 'regional_officer' || roleStr === 'bureau_officer';
 
       const fetchApps = api.getApplications(currentRole).catch(() => []);
       const fetchNotifs = api.getNotifications().catch(() => []);

@@ -28,7 +28,7 @@ export interface NSWSSimulatedProfile {
   dscDetails?: {
     certSerialNumber: string;
     signatoryName: string;
-    tokenType: 'ePass2003Auto USB Cryptographic Token' | 'mSigner Soft Token PKI';
+    tokenType: 'ePass2003Auto USB Cryptographic Token' | 'mSigner Soft Token PKI' | (string & {});
     verifiedAt: string;
   };
   onboardedAt: string;
@@ -37,6 +37,7 @@ export interface NSWSSimulatedProfile {
 export interface NSWSSubmissionPayload {
   investorId: string;
   institutionName: string;
+  institutionId?: string;
   institutionCode?: string;
   region: 'Western' | 'South-Central' | 'Northern' | 'Eastern' | 'Southern' | 'Central' | 'North-West' | 'South-Western';
   state: string;
