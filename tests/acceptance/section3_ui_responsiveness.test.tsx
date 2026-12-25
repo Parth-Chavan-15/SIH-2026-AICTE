@@ -81,7 +81,8 @@ describe('Section 3 — UI/UX & Mobile/Tablet Responsiveness Verification', () =
       'utf-8'
     );
     expect(appSrc).not.toContain('fallback={null}');
-    expect(appSrc).toContain('preloadModules');
+    expect(appSrc).not.toContain('lazy(');
+    expect(gateSrc).not.toContain('lazy(');
     expect(appSrc).toContain("e.key === 'Escape'");
 
     const portalImportSrc = fs.readFileSync(

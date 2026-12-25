@@ -41,8 +41,9 @@ export const ComplianceView: React.FC = () => {
   const session = getSession();
   const actor = session?.actor;
   const isInstitution = role === 'institution';
+  const savedCollegeId = typeof window !== 'undefined' ? localStorage.getItem('sih_selected_college_id') : null;
 
-  const scope = useMemo(() => getActiveInstitutionScope(actor), [actor]);
+  const scope = useMemo(() => getActiveInstitutionScope(actor), [actor, savedCollegeId]);
 
   const scopedItems = useMemo(() => {
     if (!isInstitution) return complianceItems;

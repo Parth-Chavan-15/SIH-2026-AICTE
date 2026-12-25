@@ -127,8 +127,9 @@ export const NotificationsView: React.FC<NotificationsViewProps> = ({
 
   const isInstitution = roleNumber === 1;
   const isPolicyAdmin = roleNumber === 6;
+  const savedCollegeId = typeof window !== 'undefined' ? localStorage.getItem('sih_selected_college_id') : null;
 
-  const scope = useMemo(() => getActiveInstitutionScope(activeActor), [activeActor]);
+  const scope = useMemo(() => getActiveInstitutionScope(activeActor), [activeActor, savedCollegeId]);
 
   const [activeTab, setActiveTab] = useState<'notifications' | 'escalations'>('notifications');
   const [categoryFilter, setCategoryFilter] = useState('All');

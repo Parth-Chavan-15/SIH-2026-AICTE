@@ -19,17 +19,19 @@ export default defineConfig(() => {
       },
     },
     optimizeDeps: {
-      include: ['recharts', 'react-is', 'three', '@react-three/fiber'],
+      include: ['recharts', 'react-is'],
     },
     build: {
       rolldownOptions: {
         output: {
           codeSplitting: {
             groups: [
-              { name: 'vendor-react', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/, priority: 30 },
-              { name: 'vendor-pdf', test: /node_modules[\\/](pdf-lib|@pdf-lib|pako)[\\/]/, priority: 25 },
-              { name: 'vendor-charts', test: /node_modules[\\/](recharts|d3-.*|victory-vendor)[\\/]/, priority: 20 },
-              { name: 'vendor-zod', test: /node_modules[\\/]zod[\\/]/, priority: 15 },
+              { name: 'vendor-react', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/, priority: 35 },
+              { name: 'vendor-charts', test: /node_modules[\\/](recharts|d3-.*|victory-vendor)[\\/]/, priority: 30 },
+              { name: 'vendor-zod', test: /node_modules[\\/]zod[\\/]/, priority: 25 },
+              { name: 'app-nsws', test: /src[\\/]features[\\/]nsws[\\/]/, priority: 22 },
+              { name: 'app-portal', test: /src[\\/]features[\\/](applications|institution|documents|compliance)[\\/]/, priority: 20 },
+              { name: 'app-authority', test: /src[\\/]features[\\/](scrutiny|evc|ro|ca|admin|audit|reports|pendency|portalImport|regulatory)[\\/]/, priority: 15 },
             ],
           },
         },
