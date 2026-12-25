@@ -21,6 +21,20 @@ export default defineConfig(() => {
     optimizeDeps: {
       include: ['recharts', 'react-is', 'three', '@react-three/fiber'],
     },
+    build: {
+      rolldownOptions: {
+        output: {
+          codeSplitting: {
+            groups: [
+              { name: 'vendor-react', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/, priority: 30 },
+              { name: 'vendor-pdf', test: /node_modules[\\/](pdf-lib|@pdf-lib|pako)[\\/]/, priority: 25 },
+              { name: 'vendor-charts', test: /node_modules[\\/](recharts|d3-.*|victory-vendor)[\\/]/, priority: 20 },
+              { name: 'vendor-zod', test: /node_modules[\\/]zod[\\/]/, priority: 15 },
+            ],
+          },
+        },
+      },
+    },
     server: {
       proxy: {
         '/api': {

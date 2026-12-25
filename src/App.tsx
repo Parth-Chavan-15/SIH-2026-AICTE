@@ -1,37 +1,37 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { AppProvider, useApp } from './context/AppContext';
 import { SessionGate } from './features/auth/SessionGate';
 import { getSession } from './services/session';
 import { Navbar } from './components/layout/Navbar';
 import { Sidebar } from './components/layout/Sidebar';
 import { ToastContainer } from './components/common/ToastContainer';
+import { LoadingState } from './components/common/LoadingState';
 
-// Feature Views
-import { GovernmentEndpointsView } from './features/regulatory/GovernmentEndpointsView';
-import { DashboardView } from './features/dashboard/DashboardView';
-import { ApplicationsListView } from './features/applications/ApplicationsListView';
-import { ApplicationDetailModal } from './features/applications/ApplicationDetailModal';
-import { NewApplicationModal } from './features/applications/NewApplicationModal';
-import { PendencyView } from './features/pendency/PendencyView';
-import { EVCView } from './features/evc/EVCView';
-import { EVCReportsView } from './features/evc/EVCReportsView';
-import { ComplianceView } from './features/compliance/ComplianceView';
-import { DocumentExpiryView } from './features/documents/DocumentExpiryView';
-import { NotificationsView } from './features/notifications/NotificationsView';
-import { ReportsView } from './features/reports/ReportsView';
-import { AuditView } from './features/audit/AuditView';
-import { ConfigRulesView } from './features/admin/ConfigRulesView';
-import { ScrutinyEvaluationView } from './features/scrutiny/ScrutinyEvaluationView';
-import { InstitutionDeficiencyCureView } from './features/institution/InstitutionDeficiencyCureView';
-import { ScrutinyRosterDeclarationView } from './features/scrutiny/ScrutinyRosterDeclarationView';
-import { CompetentAuthorityDecisionView } from './features/ca/CompetentAuthorityDecisionView';
-import { NSWSSimulationView } from './features/nsws/NSWSSimulationView';
-import { PortalImportView } from './features/portalImport/PortalImportView';
-import { ROAllocationView } from './features/ro/ROAllocationView';
-import { ApplicantAppealsView } from './features/institution/ApplicantAppealsView';
-import { RegionalHearingCoordinationView } from './features/ro/RegionalHearingCoordinationView';
-import { CouncilSACAppealsView } from './features/ca/CouncilSACAppealsView';
-import { GeneratedDocumentsView } from './features/documents/GeneratedDocumentsView';
+// Lazy-loaded Feature Views & Modals for fast initial load & route code-splitting
+const GovernmentEndpointsView = lazy(() => import('./features/regulatory/GovernmentEndpointsView').then(m => ({ default: m.GovernmentEndpointsView })));
+const ApplicationsListView = lazy(() => import('./features/applications/ApplicationsListView').then(m => ({ default: m.ApplicationsListView })));
+const ApplicationDetailModal = lazy(() => import('./features/applications/ApplicationDetailModal').then(m => ({ default: m.ApplicationDetailModal })));
+const NewApplicationModal = lazy(() => import('./features/applications/NewApplicationModal').then(m => ({ default: m.NewApplicationModal })));
+const PendencyView = lazy(() => import('./features/pendency/PendencyView').then(m => ({ default: m.PendencyView })));
+const EVCView = lazy(() => import('./features/evc/EVCView').then(m => ({ default: m.EVCView })));
+const EVCReportsView = lazy(() => import('./features/evc/EVCReportsView').then(m => ({ default: m.EVCReportsView })));
+const ComplianceView = lazy(() => import('./features/compliance/ComplianceView').then(m => ({ default: m.ComplianceView })));
+const DocumentExpiryView = lazy(() => import('./features/documents/DocumentExpiryView').then(m => ({ default: m.DocumentExpiryView })));
+const NotificationsView = lazy(() => import('./features/notifications/NotificationsView').then(m => ({ default: m.NotificationsView })));
+const ReportsView = lazy(() => import('./features/reports/ReportsView').then(m => ({ default: m.ReportsView })));
+const AuditView = lazy(() => import('./features/audit/AuditView').then(m => ({ default: m.AuditView })));
+const ConfigRulesView = lazy(() => import('./features/admin/ConfigRulesView').then(m => ({ default: m.ConfigRulesView })));
+const ScrutinyEvaluationView = lazy(() => import('./features/scrutiny/ScrutinyEvaluationView').then(m => ({ default: m.ScrutinyEvaluationView })));
+const InstitutionDeficiencyCureView = lazy(() => import('./features/institution/InstitutionDeficiencyCureView').then(m => ({ default: m.InstitutionDeficiencyCureView })));
+const ScrutinyRosterDeclarationView = lazy(() => import('./features/scrutiny/ScrutinyRosterDeclarationView').then(m => ({ default: m.ScrutinyRosterDeclarationView })));
+const CompetentAuthorityDecisionView = lazy(() => import('./features/ca/CompetentAuthorityDecisionView').then(m => ({ default: m.CompetentAuthorityDecisionView })));
+const NSWSSimulationView = lazy(() => import('./features/nsws/NSWSSimulationView').then(m => ({ default: m.NSWSSimulationView })));
+const PortalImportView = lazy(() => import('./features/portalImport/PortalImportView').then(m => ({ default: m.PortalImportView })));
+const ROAllocationView = lazy(() => import('./features/ro/ROAllocationView').then(m => ({ default: m.ROAllocationView })));
+const ApplicantAppealsView = lazy(() => import('./features/institution/ApplicantAppealsView').then(m => ({ default: m.ApplicantAppealsView })));
+const RegionalHearingCoordinationView = lazy(() => import('./features/ro/RegionalHearingCoordinationView').then(m => ({ default: m.RegionalHearingCoordinationView })));
+const CouncilSACAppealsView = lazy(() => import('./features/ca/CouncilSACAppealsView').then(m => ({ default: m.CouncilSACAppealsView })));
+const GeneratedDocumentsView = lazy(() => import('./features/documents/GeneratedDocumentsView').then(m => ({ default: m.GeneratedDocumentsView })));
 
 import { Search, X, FolderKanban } from 'lucide-react';
 
@@ -247,6 +247,7 @@ const MainLayout: React.FC = () => {
         <main className="flex-1 overflow-y-auto flex flex-col" style={{ background: '#f0f2f7' }}>
           <div className="p-4 sm:p-8 flex-1 max-w-7xl w-full mx-auto">
             <TabErrorBoundary currentTab={currentTab} onReset={() => setCurrentTab(defaultTab)}>
+              <Suspense fallback={<LoadingState title="Loading regulatory module…" />}>
               {/* Role 1: Institution (Applicant) Pages */}
               {currentTab === 'inst-apps' && (
                 <ApplicationsListView
@@ -370,6 +371,7 @@ const MainLayout: React.FC = () => {
                   </button>
                 </div>
               )}
+              </Suspense>
             </TabErrorBoundary>
           </div>
         </main>
@@ -377,17 +379,21 @@ const MainLayout: React.FC = () => {
 
       {/* Global Modals */}
       {selectedAppId && (
-        <ApplicationDetailModal
-          applicationId={selectedAppId}
-          onClose={() => setSelectedAppId(null)}
-        />
+        <Suspense fallback={null}>
+          <ApplicationDetailModal
+            applicationId={selectedAppId}
+            onClose={() => setSelectedAppId(null)}
+          />
+        </Suspense>
       )}
 
       {showNewAppModal && (
-        <NewApplicationModal
-          onClose={() => setShowNewAppModal(false)}
-          onSuccess={(newId) => setSelectedAppId(newId)}
-        />
+        <Suspense fallback={null}>
+          <NewApplicationModal
+            onClose={() => setShowNewAppModal(false)}
+            onSuccess={(newId) => setSelectedAppId(newId)}
+          />
+        </Suspense>
       )}
 
       {/* Quick Search Dialog (Ctrl+K) */}

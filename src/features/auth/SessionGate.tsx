@@ -1,6 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, Suspense, lazy } from 'react';
 import { quickAccessLogin, restoreSession, getSession } from '../../services/session';
-import { NSWSSimulationView } from '../nsws/NSWSSimulationView';
+
+const NSWSSimulationView = lazy(() =>
+  import('../nsws/NSWSSimulationView').then((m) => ({ default: m.NSWSSimulationView }))
+);
 import {
   Lock,
   Shield,
@@ -324,25 +327,34 @@ export function SessionGate({ children }: { children: React.ReactNode }) {
     return (
       <div className="min-h-screen bg-slate-50 flex flex-col font-sans text-slate-800">
         <main className="flex-1 px-4 sm:px-6 lg:px-8 py-6 max-w-7xl mx-auto w-full">
-          <NSWSSimulationView
-            isUnauthenticatedFlow={true}
-            onBackToGateway={() => setViewMode('landing')}
-            onOpenInstitutionModal={() => setShowInstModal(true)}
-            onContinueToInstitutionPortal={async (presetId, email, institutionId) => {
-              const normalizedCollegeId =
-                presetId === 'batu-shifting' ? 'batu' :
-                presetId === 'boundary-x360' ? 'vvit' :
-                presetId === 'custom' ? (institutionId || 'custom') :
-                presetId;
-              if (normalizedCollegeId) {
-                try { localStorage.setItem('sih_selected_college_id', normalizedCollegeId); } catch {}
-              }
-              const targetKey = presetId === 'custom'
-                ? (institutionId || email || 'custom')
-                : (normalizedCollegeId || presetId || email);
-              await handleAccessNode(targetKey);
-            }}
-          />
+          <Suspense
+            fallback={
+              <div className="p-12 text-center text-xs text-slate-500 flex items-center justify-center gap-2">
+                <RefreshCw className="w-4 h-4 animate-spin text-blue-600" />
+                <span>Loading NSWS Single-Window Application Portal…</span>
+              </div>
+            }
+          >
+            <NSWSSimulationView
+              isUnauthenticatedFlow={true}
+              onBackToGateway={() => setViewMode('landing')}
+              onOpenInstitutionModal={() => setShowInstModal(true)}
+              onContinueToInstitutionPortal={async (presetId, email, institutionId) => {
+                const normalizedCollegeId =
+                  presetId === 'batu-shifting' ? 'batu' :
+                  presetId === 'boundary-x360' ? 'vvit' :
+                  presetId === 'custom' ? (institutionId || 'custom') :
+                  presetId;
+                if (normalizedCollegeId) {
+                  try { localStorage.setItem('sih_selected_college_id', normalizedCollegeId); } catch {}
+                }
+                const targetKey = presetId === 'custom'
+                  ? (institutionId || email || 'custom')
+                  : (normalizedCollegeId || presetId || email);
+                await handleAccessNode(targetKey);
+              }}
+            />
+          </Suspense>
         </main>
         {showInstModal && renderInstitutionModal()}
       </div>
