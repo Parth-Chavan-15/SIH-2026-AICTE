@@ -182,7 +182,7 @@ export const CouncilSACAppealsView: React.FC = () => {
                       <span className="font-mono font-bold text-slate-800">{appeal.caseId}</span>
                     </td>
                     <td className="py-3 px-4 max-w-[260px]">
-                      <p className="text-slate-700 truncate">&ldquo;{appeal.appealGrounds}&rdquo;</p>
+                      <p className="text-slate-700 truncate">&ldquo;{appeal.appealGrounds || appeal.triggerEvent || appeal.issuesConsidered?.[0] || 'Statutory Appellate Review under APH §1.11'}&rdquo;</p>
                       <span className="text-[10px] font-mono text-slate-400">
                         {Array.isArray(appeal.citedClauses) ? appeal.citedClauses.join(', ') : 'APH §1.11'}
                       </span>
@@ -258,7 +258,7 @@ export const CouncilSACAppealsView: React.FC = () => {
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-500">Appellant Grounds:</span>
-                  <span className="italic text-slate-700 truncate max-w-[260px]">&ldquo;{disposingAppeal.appealGrounds}&rdquo;</span>
+                  <span className="italic text-slate-700 truncate max-w-[260px]">&ldquo;{disposingAppeal.appealGrounds || disposingAppeal.triggerEvent || disposingAppeal.issuesConsidered?.[0] || 'Statutory Appellate Review under APH §1.11'}&rdquo;</span>
                 </div>
               </div>
 
@@ -371,7 +371,7 @@ export const CouncilSACAppealsView: React.FC = () => {
               <div className="p-4 bg-blue-50/50 rounded-xl border border-blue-200 space-y-2">
                 <h4 className="font-bold text-slate-900 text-xs">Reasoned Findings of the Bench:</h4>
                 <p className="text-slate-700 leading-relaxed italic text-[11px]">
-                  &ldquo;{speakingOrderDossier.disposition?.remarks || speakingOrderDossier.appealGrounds}&rdquo;
+                  &ldquo;{speakingOrderDossier.disposition?.remarks || speakingOrderDossier.appealGrounds || speakingOrderDossier.triggerEvent || 'Appellate findings recorded in sealed SAC speaking order.'}&rdquo;
                 </p>
               </div>
 

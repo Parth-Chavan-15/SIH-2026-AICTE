@@ -311,7 +311,6 @@ export function createNSWSRouter(storage: CaseStorage): Router {
               requestId: `REQ-NSWS-${application.id}`,
               applicationId: application.id,
               action: 'APPLICATION_INGESTED_VIA_NSWS',
-              beforeState: undefined,
               afterState: 'submitted',
               caseVersion: 1,
               reason: `Ingested via simulated NSWS onboarding pipeline. Dynamic Route: ${routeExplanation.policyRevisionId}`,
@@ -347,7 +346,6 @@ export function createNSWSRouter(storage: CaseStorage): Router {
               requestId: `REQ-NSWS-${application.id}`,
               applicationId: application.id,
               action: 'APPLICATION_INGESTED_VIA_NSWS',
-              beforeState: undefined,
               afterState: 'submitted',
               caseVersion: 1,
               reason: `Ingested via simulated NSWS onboarding pipeline. Dynamic Route: ${routeExplanation.policyRevisionId}`,
@@ -356,7 +354,7 @@ export function createNSWSRouter(storage: CaseStorage): Router {
             const hash = computeCanonicalAuditHash('GENESIS', auditEvent);
             await CoreAudit.updateOne(
               { id: auditEvent.id },
-              { $setOnInsert: { id: auditEvent.id, data: { ...auditEvent, tamperProofHash: hash } } },
+              { $setOnInsert: { id: auditEvent.id, data: auditEvent, tamperProofHash: hash } },
               { upsert: true }
             );
           } catch (auditErr: any) {

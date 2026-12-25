@@ -99,7 +99,17 @@ export function createMongoStorage(options: { connection?: Connection; models?: 
     },
     async history(actor, id) {
       const visible = id ? [await storage.get(actor, id)].filter((a): a is Application => !!a) : await storage.list(actor);
-      try { const rows = await models.audit.find({ 'data.applicationId': { $in: visible.map(a => a.id) } }).sort({ 'data.occurredAt': 1 }).lean().exec(); return rows.map((row: any) => auditSchema.parse(row.data)) as AuditEvent[]; } catch { throw unavailable(); }
+      try {
+        const rows = await models.audit.find({ 'data.applicationId': { $in: visible.map(a => a.id) } }).sort({ 'data.occurredAt': 1 }).lean().exec();
+        return rows.map((row: any) => {
+          const { tamperProofHash, ...raw } = row.data || {};
+          const rest: Record<string, any> = { ...raw };
+          if (rest.beforeState === null) delete rest.beforeState;
+          if (rest.afterState === null) delete rest.afterState;
+          const parsed = auditSchema.parse(rest);
+          return tamperProofHash ? ({ ...parsed, tamperProofHash } as AuditEvent) : parsed;
+        }) as AuditEvent[];
+      } catch { throw unavailable(); }
     },
     async transaction<T>(work: (unit: Unit) => Promise<T>): Promise<T> {
       await ready();

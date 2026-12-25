@@ -75,5 +75,20 @@ describe('Section 3 — UI/UX & Mobile/Tablet Responsiveness Verification', () =
     );
     expect(gateSrc).toContain('6 seeded technical institutions');
     expect(gateSrc).not.toContain('5 seeded technical institutions');
+
+    const appSrc = fs.readFileSync(
+      path.resolve(process.cwd(), 'src/App.tsx'),
+      'utf-8'
+    );
+    expect(appSrc).not.toContain('fallback={null}');
+    expect(appSrc).toContain('preloadModules');
+    expect(appSrc).toContain("e.key === 'Escape'");
+
+    const portalImportSrc = fs.readFileSync(
+      path.resolve(process.cwd(), 'src/features/portalImport/PortalImportView.tsx'),
+      'utf-8'
+    );
+    expect(portalImportSrc).toContain('fix.id || fix.previewId');
+    expect(portalImportSrc).toContain('def.id || def.deficiencyId');
   });
 });

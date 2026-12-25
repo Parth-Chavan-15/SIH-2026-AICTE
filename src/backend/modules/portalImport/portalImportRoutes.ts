@@ -117,7 +117,6 @@ export function createPortalImportRouter(storage: CaseStorage): Router {
             requestId: `REQ-IMP-${Date.now()}`,
             applicationId: application.id,
             action: 'PORTAL_REPORT_INGESTED_FOR_RESCRUTINY',
-            beforeState: undefined,
             afterState: 'rescrutiny_pending',
             caseVersion: 2,
             reason: `Existing portal report imported. Prior deficiencies linked: ${((application.facts?.openDeficiencyIds as string[]) || []).join(', ')}. Scoped re-scrutiny task ${reScrutinyTaskId} activated under APH §1.8(g).`,

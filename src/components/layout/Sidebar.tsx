@@ -267,11 +267,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     (activeActor?.id === 'usr-inst-vvit' || (activeActor as any)?.email === 'principal@vvit.ac.in') ? 'VVIT • ID 1-55449921' :
                     (activeActor?.id === 'usr-inst-coep' || (activeActor as any)?.email === 'principal@coep.ac.in') ? 'COEP • ID 1-435789102' :
                     (() => {
+                      const instScope = getActiveInstitutionScope(activeActor);
+                      const scopedApp = applications.find((a) => isApplicationForScope(a, instScope));
+                      if (scopedApp?.institutionName) {
+                        return `${scopedApp.institutionName.slice(0, 18)} • ID ${scopedApp.applicationNumber || scopedApp.id || '1-CUSTOM'}`;
+                      }
                       try {
                         const active = JSON.parse(localStorage.getItem('sih_active_custom_institution') || 'null');
                         const aName = String(active?.name || '').trim();
                         if (aName && !/^custom\s+techn/i.test(aName)) {
-                          return `${aName.slice(0, 16)} • ID ${active.reference || active.id || '1-CUSTOM'}`;
+                          return `${aName.slice(0, 18)} • ID ${active.reference || active.id || '1-CUSTOM'}`;
                         }
                       } catch {}
                       return 'Custom Institution • ID 1-CUSTOM';
@@ -295,7 +300,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
           {roleNumber === 1 && (
             <div className="mb-3 px-1">
               <button
-                onClick={() => onSelectTab('inst-nsws')}
+                onClick={() => {
+                  onSelectTab('inst-nsws');
+                  if (isMobile) onToggle();
+                }}
                 className={`w-full py-2.5 px-3 rounded-xl font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition-all border ${
                   currentTab === 'inst-nsws'
                     ? 'bg-blue-600 text-white border-blue-400 ring-2 ring-blue-400/50'

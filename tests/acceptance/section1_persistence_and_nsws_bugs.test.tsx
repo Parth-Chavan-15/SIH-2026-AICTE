@@ -7,6 +7,7 @@ import path from 'node:path';
 import mongoose from 'mongoose';
 import { createCompanionApp } from '../../src/backend/companionApp';
 import { initMongoDatabase } from '../../src/backend/persistence/mongoInit';
+import { createMongoStorage, REQUIRED_INDEXES } from '../../src/backend/persistence/mongoCore';
 import { getIdentity } from '../../src/backend/security/identity';
 import {
   getActiveInstitutionScope,
@@ -268,5 +269,95 @@ describe('Section 1 — Critical Runtime Bugs, Persistence Across Restarts & NSW
       </AppProvider>
     );
     expect(nswsHtml).toContain('National Single Window System');
+    expect(nswsRouteSrc).not.toContain('beforeState: undefined');
+  });
+
+  it('parses CoreAudit rows containing legacy beforeState: null or tamperProofHash cleanly in storage.history()', async () => {
+    const queryObj = (result: any) => ({
+      session() { return this; },
+      lean() { return this; },
+      sort() { return this; },
+      async exec() { return result; },
+    });
+    const fakeConn = {
+      readyState: 1,
+      db: {
+        admin: () => ({ command: async () => ({ isWritablePrimary: true, logicalSessionTimeoutMinutes: 30 }) }),
+        collection: (name: string) => ({
+          listIndexes: () => ({
+            toArray: async () => REQUIRED_INDEXES.filter(([c]) => c === name).map(([, key, sparse]) => ({ key: { [key]: 1 }, unique: true, sparse })),
+          }),
+        }),
+      },
+    } as any;
+
+    const appDoc = {
+      id: 'APP-TEST-AUD-1',
+      reference: '1-TEST-AUD',
+      institutionId: 'INST-SOUTH',
+      regionId: 'Western',
+      category: 'increase_intake',
+      session: '2026-27',
+      facts: {},
+      policyRevisionId: 'POL-TEST-1',
+      state: 'submitted',
+      route: {
+        policyRevisionId: 'POL-TEST-1',
+        session: '2026-27',
+        category: 'increase_intake',
+        evaluatedFacts: {},
+        result: 'selected',
+        stages: ['submitted'],
+        reasons: ['OK'],
+        sources: [{ documentId: 'DOC-1', title: 'APH', location: 'p.1', sourceRevision: 'v1', reviewState: 'reviewed' }],
+      },
+      version: 1,
+      stageEnteredAt: '2026-12-25T00:00:00.000Z',
+      createdAt: '2026-12-25T00:00:00.000Z',
+      updatedAt: '2026-12-25T00:00:00.000Z',
+    };
+
+    const storage = createMongoStorage({
+      connection: fakeConn,
+      models: {
+        application: { find: () => queryObj([{ caseData: appDoc }]) },
+        audit: {
+          find: () =>
+            queryObj([
+              {
+                id: 'AUDIT-NSWS-TEST-1',
+                data: {
+                  id: 'AUDIT-NSWS-TEST-1',
+                  occurredAt: '2026-12-25T06:11:39.636Z',
+                  actorId: 'NSWS_PORTAL_SIMULATION',
+                  requestId: 'REQ-NSWS-1',
+                  applicationId: 'APP-TEST-AUD-1',
+                  action: 'APPLICATION_INGESTED_VIA_NSWS',
+                  beforeState: null,
+                  afterState: 'submitted',
+                  caseVersion: 1,
+                  reason: 'NSWS test',
+                  evidenceVersionIds: [],
+                  tamperProofHash: 'abc123',
+                },
+              },
+            ]),
+        },
+        outbox: {},
+        receipt: {},
+      },
+    });
+
+    const rows = await storage.history({
+      id: 'usr-admin',
+      roles: ['policy_admin'],
+      permissions: ['case.read', 'history.read'],
+      scope: 'global',
+      institutionIds: [],
+      regionIds: [],
+    });
+    expect(rows).toHaveLength(1);
+    expect(rows[0].id).toBe('AUDIT-NSWS-TEST-1');
+    expect((rows[0] as any).tamperProofHash).toBe('abc123');
   });
 });

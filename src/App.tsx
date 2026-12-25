@@ -7,6 +7,34 @@ import { Sidebar } from './components/layout/Sidebar';
 import { ToastContainer } from './components/common/ToastContainer';
 import { LoadingState } from './components/common/LoadingState';
 
+// Module prefetcher so interactive tabs and modals open instantaneously after initial paint
+const preloadModules = [
+  () => import('./features/applications/ApplicationDetailModal'),
+  () => import('./features/applications/NewApplicationModal'),
+  () => import('./features/applications/ApplicationsListView'),
+  () => import('./features/nsws/NSWSSimulationView'),
+  () => import('./features/notifications/NotificationsView'),
+  () => import('./features/scrutiny/ScrutinyEvaluationView'),
+  () => import('./features/evc/EVCView'),
+  () => import('./features/ro/ROAllocationView'),
+  () => import('./features/ca/CompetentAuthorityDecisionView'),
+  () => import('./features/admin/ConfigRulesView'),
+  () => import('./features/institution/InstitutionDeficiencyCureView'),
+  () => import('./features/compliance/ComplianceView'),
+  () => import('./features/documents/DocumentExpiryView'),
+  () => import('./features/documents/GeneratedDocumentsView'),
+  () => import('./features/institution/ApplicantAppealsView'),
+  () => import('./features/ro/RegionalHearingCoordinationView'),
+  () => import('./features/ca/CouncilSACAppealsView'),
+  () => import('./features/pendency/PendencyView'),
+  () => import('./features/evc/EVCReportsView'),
+  () => import('./features/portalImport/PortalImportView'),
+  () => import('./features/scrutiny/ScrutinyRosterDeclarationView'),
+  () => import('./features/audit/AuditView'),
+  () => import('./features/regulatory/GovernmentEndpointsView'),
+  () => import('./features/reports/ReportsView'),
+];
+
 // Lazy-loaded Feature Views & Modals for fast initial load & route code-splitting
 const GovernmentEndpointsView = lazy(() => import('./features/regulatory/GovernmentEndpointsView').then(m => ({ default: m.GovernmentEndpointsView })));
 const ApplicationsListView = lazy(() => import('./features/applications/ApplicationsListView').then(m => ({ default: m.ApplicationsListView })));
@@ -149,7 +177,28 @@ const MainLayout: React.FC = () => {
     }
     const handleSessionChange = () => setSessionRevision((r) => r + 1);
     window.addEventListener('sih:sessionchanged', handleSessionChange);
-    return () => window.removeEventListener('sih:sessionchanged', handleSessionChange);
+
+    // Warm lazy chunks quietly after mount so tab/modal clicks respond instantaneously
+    let cancelled = false;
+    const warmAll = () => {
+      if (cancelled) return;
+      for (const load of preloadModules) {
+        load().catch(() => {});
+      }
+    };
+    const ric = typeof (window as any).requestIdleCallback === 'function'
+      ? (window as any).requestIdleCallback(warmAll, { timeout: 1200 })
+      : window.setTimeout(warmAll, 200);
+
+    return () => {
+      cancelled = true;
+      window.removeEventListener('sih:sessionchanged', handleSessionChange);
+      if (typeof (window as any).cancelIdleCallback === 'function') {
+        try { (window as any).cancelIdleCallback(ric); } catch {}
+      } else {
+        clearTimeout(ric);
+      }
+    };
   }, []);
 
   const session = getSession();
@@ -196,12 +245,14 @@ const MainLayout: React.FC = () => {
     return () => window.removeEventListener('resize', checkMobile);
   }, []);
 
-  // Keyboard shortcut Ctrl+K / Cmd+K for search
+  // Keyboard shortcut Ctrl+K / Cmd+K for search and ESC to close search modal
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setShowSearchModal((prev) => !prev);
+      } else if (e.key === 'Escape') {
+        setShowSearchModal(false);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -379,7 +430,18 @@ const MainLayout: React.FC = () => {
 
       {/* Global Modals */}
       {selectedAppId && (
-        <Suspense fallback={null}>
+        <Suspense
+          fallback={
+            <div className="fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+              <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full">
+                <LoadingState
+                  title="Opening Application Dossier…"
+                  subtitle="Loading interactive case telemetry & statutory timeline"
+                />
+              </div>
+            </div>
+          }
+        >
           <ApplicationDetailModal
             applicationId={selectedAppId}
             onClose={() => setSelectedAppId(null)}
@@ -388,7 +450,18 @@ const MainLayout: React.FC = () => {
       )}
 
       {showNewAppModal && (
-        <Suspense fallback={null}>
+        <Suspense
+          fallback={
+            <div className="fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+              <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full">
+                <LoadingState
+                  title="Opening Application Intake Form…"
+                  subtitle="Preparing regulatory intake parameters"
+                />
+              </div>
+            </div>
+          }
+        >
           <NewApplicationModal
             onClose={() => setShowNewAppModal(false)}
             onSuccess={(newId) => setSelectedAppId(newId)}

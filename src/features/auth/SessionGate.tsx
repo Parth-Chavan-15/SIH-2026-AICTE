@@ -72,7 +72,7 @@ export const SEEDED_INSTITUTIONS = [
   },
   {
     id: 'inst-vvit',
-    name: 'Vidya Vardhini Institute of Tech (Boundary X=360)',
+    name: 'Vidya Vardhini Institute of Tech (VVIT • Boundary X=360)',
     code: '1-55449921',
     region: 'Western Region',
     email: 'principal@vvit.ac.in',
@@ -220,11 +220,34 @@ export function SessionGate({ children }: { children: React.ReactNode }) {
     };
 
     window.addEventListener('sih:sessionchanged', handleSessionChange);
+
+    // Preload NSWS intake wizard quietly on idle after landing page renders
+    const preloadNSWS = () => {
+      import('../nsws/NSWSSimulationView').catch(() => {});
+    };
+    const timer = typeof (window as any).requestIdleCallback === 'function'
+      ? (window as any).requestIdleCallback(preloadNSWS, { timeout: 1500 })
+      : window.setTimeout(preloadNSWS, 400);
+
     return () => {
       unmounted = true;
       window.removeEventListener('sih:sessionchanged', handleSessionChange);
+      if (typeof (window as any).cancelIdleCallback === 'function') {
+        try { (window as any).cancelIdleCallback(timer); } catch {}
+      } else {
+        clearTimeout(timer);
+      }
     };
   }, []);
+
+  useEffect(() => {
+    if (!showInstModal) return;
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowInstModal(false);
+    };
+    window.addEventListener('keydown', onEsc);
+    return () => window.removeEventListener('keydown', onEsc);
+  }, [showInstModal]);
 
   const handleAccessNode = async (personaIdentifier: string) => {
     setError('');
@@ -473,6 +496,8 @@ export function SessionGate({ children }: { children: React.ReactNode }) {
                     <>
                       <button
                         type="button"
+                        onMouseEnter={() => { import('../nsws/NSWSSimulationView').catch(() => {}); }}
+                        onFocus={() => { import('../nsws/NSWSSimulationView').catch(() => {}); }}
                         onClick={() => setViewMode('nsws-intake')}
                         className="w-full py-2.5 px-4 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white transition-all flex items-center justify-center gap-2 shadow-xs cursor-pointer"
                       >

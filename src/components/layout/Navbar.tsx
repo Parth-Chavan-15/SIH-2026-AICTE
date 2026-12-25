@@ -251,10 +251,10 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   return (
     <header className="sticky top-0 z-40 bg-[#071A2E] text-white border-b border-slate-700/80 shadow-md">
-      {/* Primary Top Bar (Non-Wrapping) */}
-      <div className="px-3 sm:px-6 py-2.5 flex items-center justify-between gap-2 sm:gap-3 min-h-[56px]">
+      {/* Primary Top Bar (Non-Wrapping, fits >= 360px cleanly) */}
+      <div className="px-2.5 sm:px-6 py-2.5 flex items-center justify-between gap-2 sm:gap-3 min-h-[56px]">
         {/* Left: Mobile Sidebar Toggle + Official NiyamSetu Brand with Emblem */}
-        <div className="flex items-center gap-2 sm:gap-3 shrink-0 min-w-0">
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1 md:flex-none">
           <button
             type="button"
             onClick={onToggleSidebar}
@@ -264,22 +264,22 @@ export const Navbar: React.FC<NavbarProps> = ({
           >
             <Menu className="w-4 h-4" />
           </button>
-          <div className="h-9 w-auto flex items-center justify-center p-0.5 shrink-0 bg-white/10 rounded-lg border border-white/20">
+          <div className="h-8 sm:h-9 w-auto flex items-center justify-center p-0.5 shrink-0 bg-white/10 rounded-lg border border-white/20">
             <img
               src="/niyamsetu-logo.png"
               alt="NiyamSetu Logo"
-              className="h-8 w-auto object-contain rounded"
+              className="h-7 sm:h-8 w-auto object-contain rounded"
             />
           </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="font-extrabold text-base tracking-tight text-white leading-tight">
-                NiyamSetu <span className="text-xs font-normal text-teal-300">(नियमसेतु)</span>
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5 sm:gap-2">
+              <span className="font-extrabold text-sm sm:text-base tracking-tight text-white leading-tight truncate">
+                NiyamSetu <span className="hidden sm:inline text-xs font-normal text-teal-300">(नियमसेतु)</span>
               </span>
-              <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-400/30">
+              <span className="hidden sm:inline-flex text-[10px] font-semibold px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-400/30 shrink-0">
                 AY 2026–27
               </span>
-              <span className="hidden lg:inline-flex text-[10px] font-medium px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+              <span className="hidden lg:inline-flex text-[10px] font-medium px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 shrink-0">
                 WORM SHA-256
               </span>
             </div>
@@ -298,7 +298,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 key={r.num}
                 disabled={switchingRole}
                 onClick={() => handleSwitchRole(r.num, r.email, r.tab)}
-                className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 shrink-0 ${
+                className={`px-2 xl:px-2.5 py-1 rounded-lg text-[11px] xl:text-xs font-bold transition-all flex items-center gap-1 xl:gap-1.5 shrink-0 ${
                   isActive
                     ? r.activeClass + ' ring-1 ring-white/30'
                     : 'text-slate-300 hover:text-white hover:bg-slate-800/80'
@@ -315,12 +315,12 @@ export const Navbar: React.FC<NavbarProps> = ({
         </div>
 
         {/* Right: Operational Tools, Search, Clock Pill, Alerts & Clean Sign Out */}
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <div className="flex items-center gap-1 sm:gap-2 shrink-0">
           {/* Quick Search Trigger (Ctrl+K) */}
           <button
             type="button"
             onClick={onSearchClick}
-            className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-colors"
+            className="p-1.5 sm:p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-colors"
             title="Quick Search Applications (Ctrl+K)"
             aria-label="Quick Search Applications"
           >
@@ -331,14 +331,14 @@ export const Navbar: React.FC<NavbarProps> = ({
           <div className="relative" ref={clockPopoverRef}>
             <button
               onClick={() => setShowClockPopover(!showClockPopover)}
-              className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition-colors"
-              title="Simulation Clock Controls"
+              className="flex items-center gap-1 p-1.5 sm:px-2.5 sm:py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition-colors"
+              title={`Simulation Clock: ${simulationTime || '2026-10-24'}`}
             >
               <Clock className="w-3.5 h-3.5 text-amber-300" />
-              <span className="font-mono text-amber-300 text-[11px]">
+              <span className="hidden sm:inline font-mono text-amber-300 text-[11px]">
                 {simulationTime || '2026-10-24'}
               </span>
-              <ChevronDown className="w-3 h-3 text-slate-400" />
+              <ChevronDown className="hidden sm:inline w-3 h-3 text-slate-400" />
             </button>
 
             {showClockPopover && (

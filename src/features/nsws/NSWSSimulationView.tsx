@@ -1607,11 +1607,11 @@ export const NSWSSimulationView: React.FC<NSWSSimulationViewProps> = ({
 
         <div className="bg-white rounded-xl border border-slate-200 p-6 shadow-sm space-y-5">
 
-          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
 
-              <KeyRound className="w-5 h-5 text-indigo-600" />
+              <KeyRound className="w-5 h-5 text-indigo-600 shrink-0" />
 
               <h3 className="font-bold text-slate-900 text-base">emBridge / Class-3 DSC Token Verification</h3>
 
@@ -1619,7 +1619,7 @@ export const NSWSSimulationView: React.FC<NSWSSimulationViewProps> = ({
 
             </div>
 
-            <span className="text-xs text-slate-500">APH §1.4.3 &amp; §2.3.4(a)</span>
+            <span className="text-xs text-slate-500 shrink-0">APH §1.4.3 &amp; §2.3.4(a)</span>
 
           </div>
 

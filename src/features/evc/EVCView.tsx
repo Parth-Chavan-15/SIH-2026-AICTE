@@ -300,9 +300,10 @@ export const EVCView: React.FC<EVCViewProps> = ({ onSelectApplication }) => {
         {/* Comparative Route Rules Demonstration - 3 Canonical Case Pathways */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
           <div className="bg-white/5 border border-white/10 rounded-xl p-3 space-y-1">
-            <div className="flex items-center justify-between">
-              <span className="font-bold text-emerald-300 flex items-center gap-1.5 truncate">
-                <CheckCircle2 className="w-3.5 h-3.5 shrink-0" /> COEP Tech Univ (APP-2026-COEP)
+            <div className="flex items-center justify-between gap-2 min-w-0">
+              <span className="font-bold text-emerald-300 flex items-center gap-1.5 min-w-0 truncate">
+                <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">COEP Tech Univ (APP-2026-COEP)</span>
               </span>
               <span className="text-[10px] font-mono bg-emerald-500/20 text-emerald-200 px-1.5 py-0.5 rounded border border-emerald-500/30 shrink-0">
                 EVC Waived
@@ -314,9 +315,10 @@ export const EVCView: React.FC<EVCViewProps> = ({ onSelectApplication }) => {
           </div>
 
           <div className="bg-white/5 border border-white/10 rounded-xl p-3 space-y-1">
-            <div className="flex items-center justify-between">
-              <span className="font-bold text-cyan-300 flex items-center gap-1.5 truncate">
-                <Sparkles className="w-3.5 h-3.5 shrink-0" /> GIITS (APP-2026-GIITS)
+            <div className="flex items-center justify-between gap-2 min-w-0">
+              <span className="font-bold text-cyan-300 flex items-center gap-1.5 min-w-0 truncate">
+                <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">GIITS (APP-2026-GIITS)</span>
               </span>
               <span className="text-[10px] font-mono bg-cyan-500/20 text-cyan-200 px-1.5 py-0.5 rounded border border-cyan-500/30 shrink-0">
                 Scrutiny + EVC
@@ -328,9 +330,10 @@ export const EVCView: React.FC<EVCViewProps> = ({ onSelectApplication }) => {
           </div>
 
           <div className="bg-white/5 border border-white/10 rounded-xl p-3 space-y-1">
-            <div className="flex items-center justify-between">
-              <span className="font-bold text-purple-300 flex items-center gap-1.5 truncate">
-                <Shield className="w-3.5 h-3.5 shrink-0" /> Dr. BATU (APP-2026-BATU)
+            <div className="flex items-center justify-between gap-2 min-w-0">
+              <span className="font-bold text-purple-300 flex items-center gap-1.5 min-w-0 truncate">
+                <Shield className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">Dr. BATU (APP-2026-BATU)</span>
               </span>
               <span className="text-[10px] font-mono bg-purple-500/20 text-purple-200 px-1.5 py-0.5 rounded border border-purple-500/30 shrink-0">
                 Only EVC (§2.16.1)

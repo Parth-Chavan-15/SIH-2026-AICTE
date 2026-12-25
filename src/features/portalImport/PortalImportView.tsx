@@ -81,13 +81,14 @@ export const PortalImportView: React.FC = () => {
     setErrorMsg(null);
     try {
       const payload = {
+        previewId: previewData.previewId,
         applicationId: previewData.extractedFields.applicationId,
         institutionName: previewData.extractedFields.institutionName,
-        regionId: previewData.extractedFields.regionId,
-        academicYear: previewData.extractedFields.academicYear,
-        originalReportContent: JSON.stringify(previewData.originalReport),
+        regionId: previewData.extractedFields.regionId || previewData.region,
+        academicYear: previewData.extractedFields.academicYear || previewData.academicYear,
+        originalReportContent: JSON.stringify(previewData.originalReport || previewData),
         originalReportHash: previewData.immutableHash,
-        confirmedDeficiencyItemIds: previewData.extractedDeficiencies?.map((d: any) => d.id) || ['D1', 'D2']
+        confirmedDeficiencyItemIds: previewData.extractedDeficiencies?.map((d: any) => d.deficiencyId || d.id) || ['D1', 'D2']
       };
       const res = await api.confirmPortalIngestion(payload);
       setConfirmedResult((res as any)?.data ?? res);
@@ -138,28 +139,34 @@ export const PortalImportView: React.FC = () => {
           </div>
 
           <div className="space-y-3">
-            {fixtures.map((fix) => (
-              <div
-                key={fix.id}
-                onClick={() => setSelectedFixtureId(fix.id)}
-                className={`p-3 rounded-lg border text-xs cursor-pointer transition-all ${
-                  selectedFixtureId === fix.id
-                    ? 'border-blue-600 bg-blue-50/70 shadow-sm'
-                    : 'border-slate-200 hover:border-slate-300'
-                }`}
-              >
-                <div className="flex justify-between items-center font-bold text-slate-900">
-                  <span>{fix.name}</span>
-                  <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">
-                    {fix.id}
-                  </span>
+            {fixtures.map((fix, idx) => {
+              const fixKey = fix.id || fix.previewId || `fix-${idx}`;
+              const isSelected = selectedFixtureId === fixKey || selectedFixtureId === fix.previewId;
+              return (
+                <div
+                  key={fixKey}
+                  onClick={() => setSelectedFixtureId(fix.id || fix.previewId || fixKey)}
+                  className={`p-3 rounded-lg border text-xs cursor-pointer transition-all ${
+                    isSelected
+                      ? 'border-blue-600 bg-blue-50/70 shadow-sm'
+                      : 'border-slate-200 hover:border-slate-300'
+                  }`}
+                >
+                  <div className="flex justify-between items-center gap-2 font-bold text-slate-900">
+                    <span className="truncate">{fix.name || fix.institutionName || fix.sourceFile}</span>
+                    <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 shrink-0">
+                      {fix.id || fix.previewId}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-500 mt-1">
+                    {fix.description || fix.overallScrutinyResult || fix.sourceFile}
+                  </p>
+                  <div className="mt-2 text-[10px] text-slate-400 font-mono">
+                    Report Type: {fix.reportType || fix.applicationType || fix.sourceType} &bull; Case: {fix.applicationId}
+                  </div>
                 </div>
-                <p className="text-[11px] text-slate-500 mt-1">{fix.description}</p>
-                <div className="mt-2 text-[10px] text-slate-400 font-mono">
-                  Report Type: {fix.reportType} &bull; Case: {fix.applicationId}
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
 
           <button
@@ -255,27 +262,32 @@ export const PortalImportView: React.FC = () => {
             </h4>
 
             <div className="space-y-2">
-              {previewData.extractedDeficiencies?.map((def: any) => (
-                <div
-                  key={def.id}
-                  className="p-3 rounded-lg border border-amber-200 bg-amber-50/60 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2"
-                >
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono font-bold px-1.5 py-0.5 rounded bg-amber-200 text-amber-900">
-                        {def.id}
-                      </span>
-                      <span className="font-semibold text-amber-950">{def.category}</span>
-                      <span className="text-[11px] font-mono text-slate-500">[{def.sourceClause}]</span>
+              {previewData.extractedDeficiencies?.map((def: any, dIdx: number) => {
+                const defKey = def.id || def.deficiencyId || `def-${dIdx}`;
+                return (
+                  <div
+                    key={defKey}
+                    className="p-3 rounded-lg border border-amber-200 bg-amber-50/60 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                  >
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-mono font-bold px-1.5 py-0.5 rounded bg-amber-200 text-amber-900">
+                          {def.deficiencyId || def.id}
+                        </span>
+                        <span className="font-semibold text-amber-950">{def.itemName || def.category}</span>
+                        <span className="text-[11px] font-mono text-slate-500">
+                          [{def.sourceClause || (def.sourcePage ? `PDF Page ${def.sourcePage}` : 'APH §1.8(g)')}]
+                        </span>
+                      </div>
+                      <p className="text-amber-900 mt-1">{def.observedDefect || def.description}</p>
                     </div>
-                    <p className="text-amber-900 mt-1">{def.description}</p>
-                  </div>
 
-                  <span className="text-[10px] px-2 py-0.5 rounded bg-rose-100 text-rose-800 font-bold self-start sm:self-auto">
-                    {def.status}
-                  </span>
-                </div>
-              ))}
+                    <span className="text-[10px] px-2 py-0.5 rounded bg-rose-100 text-rose-800 font-bold self-start sm:self-auto shrink-0">
+                      {def.statusInRound1 || def.status}
+                    </span>
+                  </div>
+                );
+              })}
             </div>
           </div>
 
