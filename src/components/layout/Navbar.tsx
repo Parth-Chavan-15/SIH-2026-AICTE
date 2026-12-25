@@ -254,7 +254,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       {/* Primary Top Bar (Non-Wrapping, fits >= 360px cleanly) */}
       <div className="px-2.5 sm:px-6 py-2.5 flex items-center justify-between gap-2 sm:gap-3 min-h-[56px]">
         {/* Left: Mobile Sidebar Toggle + Official NiyamSetu Brand with Emblem */}
-        <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1 md:flex-none">
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1 lg:flex-none">
           <button
             type="button"
             onClick={onToggleSidebar}
@@ -290,7 +290,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         </div>
 
         {/* Center: Interactive One-Click Multi-Role Demonstration Switcher */}
-        <div className="hidden md:flex items-center gap-1 bg-slate-900/95 p-1 rounded-xl border border-slate-700/80 shadow-inner overflow-x-auto">
+        <div className="hidden lg:flex items-center gap-1 bg-slate-900/95 p-1 rounded-xl border border-slate-700/80 shadow-inner overflow-x-auto">
           {ROLES_LIST.map((r) => {
             const isActive = roleNumber === r.num;
             return (
@@ -420,7 +420,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       </div>
 
       {/* Compact Mobile / Small-Tablet Multi-Role Switcher */}
-      <div className="md:hidden bg-slate-900/95 border-t border-slate-800 px-3 py-1.5 flex items-center gap-1.5 overflow-x-auto">
+      <div className="lg:hidden bg-slate-900/95 border-t border-slate-800 px-3 py-1.5 flex items-center gap-1.5 overflow-x-auto">
         {ROLES_LIST.map((r) => {
           const isActive = roleNumber === r.num;
           return (

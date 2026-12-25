@@ -24,7 +24,7 @@ describe('Section 3 — UI/UX & Mobile/Tablet Responsiveness Verification', () =
 
     expect(html).toContain('aria-label="Toggle workspace navigation"');
     expect(html).toContain('aria-label="Quick Search Applications"');
-    expect(html).toContain('md:hidden');
+    expect(html).toContain('lg:hidden');
     expect(html).toContain('#1');
     expect(html).toContain('#6');
   });

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { Application, WorkflowStage, DocumentItem } from '../../types';
 import { SLABadge, StageBadge } from '../../components/common/StatusBadge';
@@ -113,6 +113,25 @@ export const ApplicationDetailModal: React.FC<ApplicationDetailModalProps> = ({
   const [correctingDoc, setCorrectingDoc] = useState<DocumentItem | null>(null);
   const [rectificationComment, setRectificationComment] = useState('');
   const [rectificationError, setRectificationError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (showCaseSummaryModal) {
+        setShowCaseSummaryModal(false);
+      } else if (correctingDoc) {
+        setCorrectingDoc(null);
+      } else if (showRejectModal) {
+        setShowRejectModal(false);
+      } else if (showRevertModal) {
+        setShowRevertModal(false);
+      } else {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleEsc);
+    return () => window.removeEventListener('keydown', handleEsc);
+  }, [showCaseSummaryModal, correctingDoc, showRejectModal, showRevertModal, onClose]);
 
   const application = applications.find(
     (a) =>

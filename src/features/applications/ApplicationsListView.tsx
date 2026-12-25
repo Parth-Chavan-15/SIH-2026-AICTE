@@ -38,6 +38,7 @@ export const ApplicationsListView: React.FC<ApplicationsListViewProps> = ({
   const session = getSession();
   const actor = session?.actor;
   const isInstitution = role === 'institution';
+  const savedCollegeId = typeof window !== 'undefined' ? localStorage.getItem('sih_selected_college_id') : null;
 
   // Enforce tenant isolation for institution logins: show ONLY that college's application
   const scopedApps = useMemo(() => {
@@ -71,7 +72,7 @@ export const ApplicationsListView: React.FC<ApplicationsListViewProps> = ({
     }
 
     return list;
-  }, [applications, isInstitution, actor, queueFilter]);
+  }, [applications, isInstitution, actor, savedCollegeId, queueFilter]);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedRegion, setSelectedRegion] = useState('All');
@@ -183,11 +184,12 @@ export const ApplicationsListView: React.FC<ApplicationsListViewProps> = ({
 
           <button
             onClick={exportToCSV}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-semibold shadow-2xs transition-colors"
+            disabled={loading || filteredApps.length === 0}
+            className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 disabled:opacity-60 text-slate-700 text-xs font-semibold shadow-2xs transition-colors"
             title="Download CSV export of currently filtered applications"
           >
             <Download className="w-3.5 h-3.5 text-slate-600" />
-            <span>Export CSV ({filteredApps.length})</span>
+            <span>Export CSV {loading ? '(…)' : `(${filteredApps.length})`}</span>
           </button>
         </div>
       </div>
@@ -454,8 +456,14 @@ export const ApplicationsListView: React.FC<ApplicationsListViewProps> = ({
         {/* Pagination Footer */}
         <div className="p-3 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-600">
           <p>
-            Showing <span className="font-semibold">{paginatedApps.length}</span> of{' '}
-            <span className="font-semibold">{filteredApps.length}</span> applications
+            {loading ? (
+              <span className="text-slate-500">Loading applications…</span>
+            ) : (
+              <>
+                Showing <span className="font-semibold">{paginatedApps.length}</span> of{' '}
+                <span className="font-semibold">{filteredApps.length}</span> applications
+              </>
+            )}
           </p>
           <div className="flex items-center gap-2">
             <button
