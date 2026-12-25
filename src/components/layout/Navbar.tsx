@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useApp } from '../../context/AppContext';
 import { quickAccessLogin, logout, getSession } from '../../services/session';
 import { REGULATORY_ROLES } from '../../features/auth/SessionGate';
@@ -14,7 +14,9 @@ import {
   Award,
   ChevronDown,
   RotateCcw,
-  Sparkles
+  Sparkles,
+  Menu,
+  Search
 } from 'lucide-react';
 
 interface NavbarProps {
@@ -25,13 +27,34 @@ interface NavbarProps {
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
+  onToggleSidebar,
   onOpenNotifications,
+  onSearchClick,
   onNavigateTab,
 }) => {
   const { applications, notifications, resetDemoData, triggerAdvanceClock, simulationTime, addToast } = useApp();
   const session = getSession();
   const activeActor = session?.actor;
   const [showClockPopover, setShowClockPopover] = useState(false);
+  const clockPopoverRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!showClockPopover) return;
+    const handleOutsideClick = (e: MouseEvent) => {
+      if (clockPopoverRef.current && !clockPopoverRef.current.contains(e.target as Node)) {
+        setShowClockPopover(false);
+      }
+    };
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowClockPopover(false);
+    };
+    document.addEventListener('mousedown', handleOutsideClick);
+    document.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick);
+      document.removeEventListener('keydown', handleEscape);
+    };
+  }, [showClockPopover]);
 
   // Determine active regulatory role (1 to 6) - Priority order: Institution -> Regional -> Bureau -> EVC -> Reviewer -> Admin
   const roleNumber: number =
@@ -217,6 +240,9 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   const handleSignOut = async () => {
     try {
+      if (typeof window !== 'undefined' && typeof sessionStorage !== 'undefined') {
+        sessionStorage.removeItem('sih_was_authenticated');
+      }
       await logout();
     } catch (err) {
       console.error('Sign out error', err);
@@ -226,9 +252,18 @@ export const Navbar: React.FC<NavbarProps> = ({
   return (
     <header className="sticky top-0 z-40 bg-[#071A2E] text-white border-b border-slate-700/80 shadow-md">
       {/* Primary Top Bar (Non-Wrapping) */}
-      <div className="px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3 min-h-[56px]">
-        {/* Left: Official NiyamSetu Brand with Emblem */}
-        <div className="flex items-center gap-3 shrink-0">
+      <div className="px-3 sm:px-6 py-2.5 flex items-center justify-between gap-2 sm:gap-3 min-h-[56px]">
+        {/* Left: Mobile Sidebar Toggle + Official NiyamSetu Brand with Emblem */}
+        <div className="flex items-center gap-2 sm:gap-3 shrink-0 min-w-0">
+          <button
+            type="button"
+            onClick={onToggleSidebar}
+            className="lg:hidden p-2 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-colors shrink-0"
+            aria-label="Toggle workspace navigation"
+            title="Open navigation menu"
+          >
+            <Menu className="w-4 h-4" />
+          </button>
           <div className="h-9 w-auto flex items-center justify-center p-0.5 shrink-0 bg-white/10 rounded-lg border border-white/20">
             <img
               src="/niyamsetu-logo.png"
@@ -279,10 +314,21 @@ export const Navbar: React.FC<NavbarProps> = ({
           })}
         </div>
 
-        {/* Right: Operational Tools, Clock Pill, Alerts & Clean Sign Out */}
-        <div className="flex items-center gap-2 shrink-0">
+        {/* Right: Operational Tools, Search, Clock Pill, Alerts & Clean Sign Out */}
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          {/* Quick Search Trigger (Ctrl+K) */}
+          <button
+            type="button"
+            onClick={onSearchClick}
+            className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-colors"
+            title="Quick Search Applications (Ctrl+K)"
+            aria-label="Quick Search Applications"
+          >
+            <Search className="w-4 h-4 text-slate-300" />
+          </button>
+
           {/* Regulatory Simulation Clock Pill */}
-          <div className="relative">
+          <div className="relative" ref={clockPopoverRef}>
             <button
               onClick={() => setShowClockPopover(!showClockPopover)}
               className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition-colors"
@@ -364,24 +410,46 @@ export const Navbar: React.FC<NavbarProps> = ({
           {/* Prominent Fixed Top-Right Sign Out Button */}
           <button
             onClick={handleSignOut}
-            className="px-3 py-1.5 rounded-lg bg-rose-600/20 hover:bg-rose-600/40 text-rose-200 hover:text-white text-xs font-bold border border-rose-500/30 transition-colors flex items-center gap-1.5 shadow-xs"
+            className="px-2.5 sm:px-3 py-1.5 rounded-lg bg-rose-600/20 hover:bg-rose-600/40 text-rose-200 hover:text-white text-xs font-bold border border-rose-500/30 transition-colors flex items-center gap-1.5 shadow-xs"
             title="Sign out of authenticated session"
           >
             <LogOut className="w-3.5 h-3.5" />
-            <span className="inline">Sign out</span>
+            <span className="hidden sm:inline">Sign out</span>
           </button>
         </div>
       </div>
 
-            {/* Role 1 Applicant Dynamic College Switcher */}
+      {/* Compact Mobile / Small-Tablet Multi-Role Switcher */}
+      <div className="md:hidden bg-slate-900/95 border-t border-slate-800 px-3 py-1.5 flex items-center gap-1.5 overflow-x-auto">
+        {ROLES_LIST.map((r) => {
+          const isActive = roleNumber === r.num;
+          return (
+            <button
+              key={`mob-role-${r.num}`}
+              disabled={switchingRole}
+              onClick={() => handleSwitchRole(r.num, r.email, r.tab)}
+              className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all flex items-center gap-1 shrink-0 ${
+                isActive
+                  ? r.activeClass + ' ring-1 ring-white/30'
+                  : 'text-slate-300 hover:text-white bg-slate-800/70'
+              } ${switchingRole ? 'opacity-50 cursor-wait' : ''}`}
+            >
+              <span className="font-mono text-[10px]">#{r.num}</span>
+              <span>{r.label}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Role 1 Applicant Dynamic College Switcher */}
       {roleNumber === 1 && (
-        <div className="bg-[#05182B] border-t border-slate-800 px-4 sm:px-6 py-1.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div className="flex items-center gap-1.5 text-teal-300 font-bold">
+        <div className="bg-[#05182B] border-t border-slate-800 px-3 sm:px-6 py-1.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-2 text-xs">
+          <div className="flex items-center gap-1.5 text-teal-300 font-bold shrink-0">
             <Building2 className="w-3.5 h-3.5 text-teal-400" />
             <span className="text-[10px] uppercase tracking-wider">Select College Applicant:</span>
           </div>
           
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex items-center gap-1.5 overflow-x-auto flex-nowrap sm:flex-wrap pb-0.5 sm:pb-0">
             {switcherColleges.map((col, idx) => {
               const selectedSavedId = typeof window !== 'undefined' ? localStorage.getItem('sih_selected_college_id') : null;
               const isCustom = idx >= 6;
@@ -397,7 +465,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     handleSwitchRole(1, col.email, 'inst-apps');
                   }}
                   title={`${col.label} — ${col.hint}`}
-                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all ${
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all shrink-0 ${
                     isColActive
                       ? 'bg-blue-600 text-white shadow-xs ring-1 ring-blue-300'
                       : 'bg-slate-900/80 text-slate-300 hover:text-white hover:bg-slate-800 border border-slate-700/60'

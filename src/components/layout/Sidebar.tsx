@@ -28,7 +28,8 @@ import {
   Bell,
   Scale,
   UploadCloud,
-  Gavel
+  Gavel,
+  X
 } from 'lucide-react';
 
 export type RolePortalId = 1 | 2 | 3 | 4 | 5 | 6;
@@ -210,21 +211,21 @@ export const Sidebar: React.FC<SidebarProps> = ({
     <>
       {isMobile && isOpen && (
         <div
-          className="fixed inset-0 z-30 modal-backdrop"
+          className="fixed inset-0 z-40 modal-backdrop"
           onClick={onToggle}
           aria-hidden="true"
         />
       )}
 
       <aside
-        className={`fixed top-0 bottom-0 left-0 z-35 flex flex-col text-slate-200 transition-all duration-300 ease-in-out ${
+        className={`fixed top-0 bottom-0 left-0 flex flex-col text-slate-200 transition-all duration-300 ease-in-out ${
           isMobile
             ? isOpen
-              ? 'w-[288px] translate-x-0'
-              : '-translate-x-full w-[288px]'
+              ? 'z-50 w-[288px] translate-x-0'
+              : 'z-50 -translate-x-full w-[288px]'
             : isOpen
-            ? 'w-[288px] translate-x-0 static'
-            : 'w-[68px] translate-x-0 static'
+            ? 'z-30 w-[288px] translate-x-0 static'
+            : 'z-30 w-[68px] translate-x-0 static'
         }`}
         style={{
           background: 'linear-gradient(180deg, #071A2E 0%, #0A2540 40%, #0B2C4C 100%)',
@@ -280,15 +281,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </div>
             )}
           </div>
-          {!isMobile && (
-            <button
-              onClick={onToggle}
-              className="p-1.5 rounded-md text-slate-400 hover:text-white hover:bg-white/10 transition-colors"
-              aria-label={isOpen ? 'Collapse sidebar' : 'Expand sidebar'}
-            >
-              {isOpen ? <ChevronLeft className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
-            </button>
-          )}
+          <button
+            onClick={onToggle}
+            className="p-1.5 rounded-md text-slate-400 hover:text-white hover:bg-white/10 transition-colors"
+            aria-label={isMobile ? 'Close navigation menu' : (isOpen ? 'Collapse sidebar' : 'Expand sidebar')}
+          >
+            {isMobile ? <X className="w-4 h-4" /> : isOpen ? <ChevronLeft className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+          </button>
         </div>
 
         {/* Dedicated Role Navigation Items */}
@@ -322,6 +321,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
             return (
               <button
+                key={item.id}
                 onClick={() => {
                   onSelectTab(item.id);
                   if (isMobile) onToggle();

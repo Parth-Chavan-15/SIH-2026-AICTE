@@ -167,6 +167,7 @@ export function SessionGate({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
   const [checking, setChecking] = useState(true);
   const [error, setError] = useState('');
+  const [sessionNotice, setSessionNotice] = useState('');
   const [busyPersona, setBusyPersona] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<'landing' | 'nsws-intake'>('landing');
   const [showInstModal, setShowInstModal] = useState(false);
@@ -176,9 +177,22 @@ export function SessionGate({ children }: { children: React.ReactNode }) {
     const verify = async () => {
       try {
         const session = await restoreSession();
-        if (!unmounted) setReady(Boolean(session));
+        if (!unmounted) {
+          const isAuth = Boolean(session);
+          setReady(isAuth);
+          if (isAuth && typeof sessionStorage !== 'undefined') {
+            sessionStorage.setItem('sih_was_authenticated', '1');
+            setSessionNotice('');
+          }
+        }
       } catch {
-        if (!unmounted) setReady(false);
+        if (!unmounted) {
+          setReady(false);
+          if (typeof sessionStorage !== 'undefined' && sessionStorage.getItem('sih_was_authenticated') === '1') {
+            sessionStorage.removeItem('sih_was_authenticated');
+            setSessionNotice('Your previous session expired or the backend server restarted. All persisted application states remain saved — select any role below to resume.');
+          }
+        }
       } finally {
         if (!unmounted) setChecking(false);
       }
@@ -192,6 +206,13 @@ export function SessionGate({ children }: { children: React.ReactNode }) {
       setReady(isAuth);
       if (isAuth) {
         setViewMode('landing');
+        setSessionNotice('');
+        if (typeof sessionStorage !== 'undefined') {
+          sessionStorage.setItem('sih_was_authenticated', '1');
+        }
+      } else if (typeof sessionStorage !== 'undefined' && sessionStorage.getItem('sih_was_authenticated') === '1') {
+        sessionStorage.removeItem('sih_was_authenticated');
+        setSessionNotice('Your previous session ended (timeout or server reload). All persisted cases and updates remain intact — select a role node to continue.');
       }
     };
 
@@ -255,7 +276,7 @@ export function SessionGate({ children }: { children: React.ReactNode }) {
           </button>
         </div>
         <p className="text-xs text-slate-600">
-          Select one of the 5 seeded technical institutions to immediately access its Applicant Workspace:
+          Select one of the 6 seeded technical institutions to immediately access its Applicant Workspace:
         </p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[60vh] overflow-y-auto pt-1">
           {SEEDED_INSTITUTIONS.map((inst) => {
@@ -358,6 +379,14 @@ export function SessionGate({ children }: { children: React.ReactNode }) {
             Autonomous statutory workflow automation, dynamic regulatory routing, and tamper-evident compliance companion runtime for Academic Year 2026–27.
           </p>
         </div>
+
+        {/* Session Recovery Notice Banner */}
+        {sessionNotice && !error && (
+          <div className="w-full max-w-3xl p-3.5 mb-6 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs sm:text-sm flex items-center gap-2.5 shadow-xs">
+            <RefreshCw className="w-4 h-4 text-amber-600 shrink-0" />
+            <div className="flex-1 font-medium">{sessionNotice}</div>
+          </div>
+        )}
 
         {/* Actionable Error Banner */}
         {error && (

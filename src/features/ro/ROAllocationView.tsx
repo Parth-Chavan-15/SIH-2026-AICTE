@@ -198,7 +198,7 @@ export const ROAllocationView: React.FC = () => {
               Regional Office Operations Desk: Committee Allocation
             </h2>
             <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-800 border border-blue-300">
-              Role 2 Regional Officer
+              Role 4 Regional Officer
             </span>
           </div>
           <p className="text-xs text-slate-500 mt-0.5">
